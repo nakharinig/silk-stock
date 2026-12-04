@@ -80,10 +80,21 @@ header .wrap{position:relative}header h1{padding-right:120px}
 .drop b{font-family:Anuphan;font-size:19px;color:var(--red2)}
 .drop input{position:absolute;opacity:0;width:1px;height:1px}
 .strip{display:flex;gap:10px;overflow-x:auto;padding:14px 0 6px}
-.th{flex:none;width:84px;border:2px solid var(--line);border-radius:10px;padding:0;overflow:hidden;background:var(--card);position:relative}
+.drops{display:grid;grid-template-columns:minmax(0,3fr) minmax(0,1fr);gap:10px}
+.drop.cam{border-style:solid}
+.prog{margin-top:12px;font-size:15px;font-weight:600}
+.prog span{color:var(--mut);font-weight:400}
+.thw{flex:none;width:84px;position:relative}
+.th{width:84px;border:2px solid var(--line);border-radius:10px;padding:0;overflow:hidden;background:var(--card);display:block}
 .th[aria-current=true]{border-color:var(--red2)}
+.th.bad{border-color:var(--warn)}
 .th img{width:100%;height:84px;object-fit:cover;display:block}
 .th span{display:block;font-size:12px;padding:2px 4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.thx{position:absolute;top:-6px;right:-6px;min-height:28px;width:28px;padding:0;border-radius:50%;font-size:14px;line-height:1;background:var(--bg)}
+.keep{display:flex;gap:8px;align-items:center;font-size:14px;margin:0 0 12px;color:var(--mut)}
+.keep input{width:22px;min-height:22px;height:22px}
+.pchips{margin-top:6px}.pchips button{min-height:34px;padding:4px 10px;font-size:14px}
+@media(max-width:520px){.drops{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}}
 .ed{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:22px;margin-top:10px}
 .pics img{width:100%;border-radius:12px;display:block;background:var(--card)}
 .pics .lab{font-size:13px;color:var(--mut);margin:10px 0 4px}
@@ -110,11 +121,19 @@ header .wrap{position:relative}header h1{padding-right:120px}
 </style>
 <main class="wrap">
 <section id="t-new" class="sec">
-  <label class="drop" for="files">
-    <b>เลือกรูปผ้า เลือกหลายรูปพร้อมกันได้</b>
-    <span class="note">ให้เห็นป้ายรหัสและราคาชัดๆ ป้ายสีขาว เขียนด้วยปากกาดำตัวโต</span>
-    <input id="files" type="file" accept="image/jpeg,image/png,image/webp" multiple>
-  </label>
+  <div class="drops">
+    <label class="drop" for="files">
+      <b>เลือกรูปผ้า (หลายรูปพร้อมกันได้)</b>
+      <span class="note">ให้เห็นป้ายรหัสและราคาชัดๆ</span>
+      <input id="files" type="file" accept="image/jpeg,image/png,image/webp" multiple>
+    </label>
+    <label class="drop cam" for="cam">
+      <b>ถ่ายรูป</b>
+      <span class="note">เปิดกล้องมือถือ</span>
+      <input id="cam" type="file" accept="image/*" capture="environment">
+    </label>
+  </div>
+  <div id="prog" class="prog hide"></div>
   <div id="strip" class="strip"></div>
   <div id="noCur" class="empty">ยังไม่มีผ้ารอลงข้อมูล เลือกรูปด้านบนเพื่อเริ่ม</div>
 
@@ -128,9 +147,10 @@ header .wrap{position:relative}header h1{padding-right:120px}
       <div id="pSaleNote" class="note">จะได้รูปนี้หลังกดบันทึก</div>
     </div>
     <form id="form" autocomplete="off">
+      <label class="keep"><input type="checkbox" id="keep" checked> จำลาย ชนิดไหม เทคนิค สีย้อม ขนาด ที่มา และเหมาะกับ จากผืนก่อน</label>
       <div class="grid2">
         <label class="f"><span>รหัส</span><input id="code" placeholder="A0123"></label>
-        <label class="f"><span>ราคา (บาท)</span><input id="price" inputmode="numeric" placeholder="2500"></label>
+        <div class="f"><label for="price" style="font-size:14px;font-weight:600">ราคา (บาท)</label><input id="price" inputmode="numeric" placeholder="2500"><div id="pchips" class="chips pchips"></div></div>
         <label class="f"><span>สีหลัก</span><input id="color_main" placeholder="แดงครั่ง"></label>
         <label class="f"><span>สีรอง</span><input id="color_sub" placeholder="ทอง"></label>
         <label class="f"><span>ชื่อลาย</span><input id="pattern" list="patList" placeholder="เลือกหรือพิมพ์"></label>
@@ -165,7 +185,7 @@ header .wrap{position:relative}header h1{padding-right:120px}
       </div>
 
       <div class="actions">
-        <button type="submit" class="pri" id="save">บันทึกเข้าคลัง</button>
+        <button type="submit" class="pri" id="save">บันทึก แล้วไปผืนถัดไป</button>
         <button type="button" id="skip">ข้ามผืนนี้</button>
       </div>
       <div id="saveSt" class="status"></div>
@@ -285,32 +305,54 @@ async function saleImage(src,code,price){
   return await new Promise(r=>c.toBlob(r,'image/jpeg',.88))}
 
 /* queue */
-$('#files').onchange=async e=>{const fs=[...e.target.files];e.target.value='';
+function addFiles(e){const fs=[...e.target.files];e.target.value='';
   for(const f of fs)queue.push({id:Math.random().toString(36).slice(2),file:f,url:URL.createObjectURL(f),st:AI?'wait':'manual',read:null});
-  renderStrip();if(!cur&&queue.length)openQ(queue[0]);readNext()};
+  renderStrip();if(!cur&&queue.length)openQ(queue[0]);readNext()}
+$('#files').onchange=addFiles;$('#cam').onchange=addFiles;
 let reading=false;
 async function readNext(){if(reading||!AI)return;const q=queue.find(x=>x.st==='wait');if(!q)return;reading=true;q.st='reading';renderStrip();
   try{q.blob=await toJpeg(q.file,1400);q.read=await api('ai',{task:'read',image:await toB64(q.blob)});q.st='ready'}
   catch(err){q.st='error'}
   reading=false;renderStrip();if(cur&&cur.q===q)applyRead(q);readNext()}
-function renderStrip(){const lab={wait:'รอ',reading:'กำลังอ่านป้าย',ready:'พร้อม',error:'อ่านไม่ได้',manual:'กรอกเอง'};
-  $('#strip').innerHTML=queue.map(q=>`<button class="th" data-q="${q.id}" aria-current="${!!(cur&&cur.q===q)}"><img src="${q.url}" alt=""><span>${esc(q.read&&q.read.code||lab[q.st])}</span></button>`).join('');
-  $('#qCount').textContent=queue.length?`(${queue.length})`:''}
-$('#strip').onclick=e=>{const b=e.target.closest('.th');if(b)openQ(queue.find(q=>q.id===b.dataset.q))};
+function renderStrip(){const lab={wait:'รอ',reading:'กำลังอ่านป้าย',ready:'พร้อม',error:'อ่านไม่ได้',manual:'รอกรอก'};
+  $('#strip').innerHTML=queue.map(q=>`<div class="thw"><button class="th${q.err?' bad':''}" data-q="${q.id}" aria-current="${!!(cur&&cur.q===q)}"><img src="${q.url}" alt=""><span>${esc(q.err?'บันทึกไม่ผ่าน':q.read&&q.read.code||lab[q.st])}</span></button><button class="thx" type="button" data-x="${q.id}" aria-label="เอารูปนี้ออก">✕</button></div>`).join('');
+  $('#qCount').textContent=queue.length?`(${queue.length})`:'';renderProg()}
+function renderProg(){const p=$('#prog');const n=saving.length;
+  p.classList.toggle('hide',!queue.length&&!n&&!doneCount);
+  p.innerHTML=`รอกรอก ${queue.length} ผืน <span>· ลงแล้วรอบนี้ ${doneCount} ผืน${n?` · กำลังอัปโหลด ${n} ผืน`:''}</span>`}
+$('#strip').onclick=e=>{const x=e.target.closest('[data-x]');
+  if(x){const q=queue.find(q=>q.id===x.dataset.x);if(!q)return;queue=queue.filter(z=>z!==q);URL.revokeObjectURL(q.url);if(cur&&cur.q===q)closeCur();else renderStrip();return}
+  const b=e.target.closest('.th');if(b)openQ(queue.find(q=>q.id===b.dataset.q))};
 
 /* editor */
 function setForm(d){for(const k of FIELDS){const el=$('#'+k);if(el)el.value=d[k]??(el.tagName==='SELECT'?el.options[0].value:'')}
   suitSel=new Set(d.suits||[]);renderSuits()}
 function getForm(){const d={};for(const k of FIELDS)d[k]=$('#'+k).value.trim();d.price=Number(String(d.price).replace(/[^\d.]/g,''))||0;d.code=d.code.toUpperCase();d.suits=[...suitSel];return d}
 function openEditor(){$('#ed').classList.remove('hide');$('#noCur').classList.add('hide');for(const s of ['#saveSt','#fillSt','#genSt'])$(s).textContent=''}
-function openQ(q){if(!q)return;cur={q};setForm({size:DEF_SIZE});$('#voice').value='';$('#pOrig').src=q.url;$('#pSale').classList.add('hide');$('#pSaleNote').classList.remove('hide');
-  openEditor();applyRead(q);renderStrip();show('new')}
+const STICKY=['pattern','silk','tech','dye','size','origin'];
+let last=null,doneCount=0,saving=[],keep=true;
+try{keep=localStorage.getItem('silkKeep')!=='0'}catch(e){}
+$('#keep').checked=keep;$('#keep').onchange=e=>{keep=e.target.checked;try{localStorage.setItem('silkKeep',keep?'1':'0')}catch(_){}};
+function nextCode(code){const m=/^(.*?)(\d+)$/.exec(code||'');if(!m)return '';const n=String(Number(m[2])+1).padStart(m[2].length,'0');return m[1]+n}
+function takenCodes(){return new Set([...items.map(x=>x.id),...saving.map(s=>s.d.code)])}
+function suggestCode(){const b=last||items[0];if(!b)return '';const t=takenCodes();let c=nextCode(b.code),i=0;while(c&&t.has(c)&&i++<500)c=nextCode(c);return c}
+function renderPriceChips(){const f={};for(const it of items)if(it.price>0)f[it.price]=(f[it.price]||0)+1;
+  let ps=Object.entries(f).sort((a,b)=>b[1]-a[1]).slice(0,5).map(x=>+x[0]);if(last&&last.price&&!ps.includes(last.price))ps.unshift(last.price);
+  ps=ps.slice(0,6).sort((a,b)=>a-b);$('#pchips').innerHTML=ps.map(p=>`<button type="button" data-p="${p}">${p.toLocaleString('th-TH')}</button>`).join('')}
+$('#pchips').onclick=e=>{const b=e.target.closest('[data-p]');if(b){$('#price').value=b.dataset.p;$('#save').focus()}};
+function openQ(q){if(!q)return;cur={q};
+  const base={size:DEF_SIZE};if(keep&&last){for(const k of STICKY)base[k]=last[k];base.suits=last.suits}
+  setForm(q.data||{...base,code:suggestCode()});
+  $('#voice').value='';$('#pOrig').src=q.url;$('#pSale').classList.add('hide');$('#pSaleNote').classList.remove('hide');
+  openEditor();applyRead(q);renderStrip();renderPriceChips();show('new');
+  if(q.err)$('#saveSt').innerHTML='<span class="err">'+esc(q.err)+'</span>';
+  setTimeout(()=>{const c=$('#code'),p=$('#price');(c.value&&!q.err?p:c).focus()},60)}
 function applyRead(q){const t=$('#tagread');t.className='tagread';
   if(q.st==='manual'){t.textContent='กรอกรหัสและราคาตามป้ายได้เลย';return}
   if(q.st==='wait'||q.st==='reading'){t.textContent='AI กำลังอ่านป้าย…';return}
   if(q.st==='error'||!q.read){t.classList.add('bad');t.textContent='อ่านป้ายไม่ได้ กรอกรหัสและราคาเองได้เลย';return}
   const r=q.read;const set=(k,v)=>{const el=$('#'+k);if(!el.value&&v!=null&&v!=='')el.value=v};
-  set('code',r.code&&String(r.code).toUpperCase());set('price',r.price);set('color_main',r.color_main);set('color_sub',r.color_sub);
+  if(r.code)$('#code').value=String(r.code).toUpperCase();set('price',r.price);set('color_main',r.color_main);set('color_sub',r.color_sub);
   const sure=r.sure!==false&&r.code&&r.price;t.classList.add(sure?'ok':'bad');
   t.textContent=sure?`อ่านป้ายได้: ${r.code} ราคา ${fmt(r.price)} ตรวจให้ตรงกับป้ายอีกครั้ง`:`อ่านไม่ชัด ${r.note||''} ช่วยตรวจรหัสและราคา`}
 function openItem(it){cur={edit:it.id,it};setForm(it);$('#voice').value='';$('#pOrig').src=IMG(it.img_path);
@@ -349,17 +391,28 @@ if(SR){$('#mic').classList.remove('hide');$('#mic').onclick=()=>{const b=$('#mic
   try{rec.start();b.setAttribute('aria-pressed','true');b.textContent='หยุดฟัง'}catch(_){rec=null}}}
 
 /* save */
-$('#form').onsubmit=async e=>{e.preventDefault();const st=$('#saveSt');if(!cur)return;
-  const d=getForm();if(!d.code||!d.price){st.innerHTML='<span class="err">ต้องมีรหัสและราคาก่อนบันทึก</span>';return}
-  $('#save').disabled=true;st.textContent='กำลังบันทึก…';
+/* บันทึกแบบเบื้องหลัง: กดบันทึกแล้วไปผืนถัดไปทันที รูปค่อยๆ อัปโหลดตามคิว */
+$('#form').onsubmit=e=>{e.preventDefault();const st=$('#saveSt');if(!cur)return;
+  const d=getForm();if(!d.code||!d.price){st.innerHTML='<span class="err">ต้องมีรหัสและราคาก่อนบันทึก</span>';($('#code').value?$('#price'):$('#code')).focus();return}
+  const t=takenCodes();if(cur.edit)t.delete(cur.edit);
+  if(t.has(d.code)){st.innerHTML='<span class="err">รหัส '+esc(d.code)+' มีในคลังแล้ว ตรวจป้ายอีกครั้ง</span>';$('#code').select();return}
+  const job={d,q:cur.q||null,edit:cur.edit||null,it:cur.it||null};
+  if(job.q){job.q.err=null;job.q.data=null;queue=queue.filter(q=>q!==job.q)}
+  last=d;saving.push(job);closeCur();runSave()};
+let savingNow=false;
+async function runSave(){if(savingNow)return;const job=saving[0];if(!job){renderProg();return}savingNow=true;renderProg();
+  const {d,q}=job;
   try{let image=null,src;
-    if(cur.q){const blob=cur.q.blob||await toJpeg(cur.q.file);image=await toB64(blob);src=URL.createObjectURL(blob)}else src=IMG(cur.it.img_path);
+    if(q){const blob=q.blob||await toJpeg(q.file,1400);image=await toB64(blob);src=URL.createObjectURL(blob)}else src=IMG(job.it.img_path);
     const sale=await toB64(await saleImage(src,d.code,d.price));
-    await api('save',{item:d,oldId:cur.edit||null,image,sale});
-    if(cur.q){URL.revokeObjectURL(cur.q.url);queue=queue.filter(q=>q!==cur.q)}
-    st.textContent='';banner('บันทึก '+d.code+' แล้ว',2500);closeCur();load()}
-  catch(err){st.innerHTML='<span class="err">'+esc(err.code==='dup'?'รหัส '+d.code+' มีในคลังแล้ว ตรวจป้ายอีกครั้ง':err.code==='pin'?'PIN หมดอายุ ใส่ใหม่':'บันทึกไม่สำเร็จ ลองใหม่อีกครั้ง')+'</span>'}
-  finally{$('#save').disabled=false}};
+    const r=await api('save',{item:d,oldId:job.edit,image,sale});
+    if(q)URL.revokeObjectURL(q.url);
+    items=items.filter(x=>x.id!==job.edit&&x.id!==r.item.id);items.unshift(r.item);doneCount++;renderStock()}
+  catch(err){const msg=err.code==='dup'?'รหัส '+d.code+' มีในคลังแล้ว ตรวจป้ายอีกครั้ง':err.code==='pin'?'PIN หมดอายุ ใส่ PIN ใหม่แล้วกดบันทึกอีกครั้ง':'อัปโหลดไม่สำเร็จ ตรวจอินเทอร์เน็ตแล้วกดบันทึกอีกครั้ง';
+    if(q){q.err=msg;q.data=d;queue.unshift(q)}else banner('แก้ '+d.code+' ไม่สำเร็จ: '+msg,6000);
+    if(!cur&&q)openQ(q)}
+  saving.shift();savingNow=false;renderStrip();runSave()}
+window.addEventListener('beforeunload',e=>{if(saving.length){e.preventDefault();e.returnValue=''}});
 
 /* stock */
 let loading=false;
