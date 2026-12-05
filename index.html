@@ -11,6 +11,11 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="theme-color" content="#f5f5f7">
+<link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/ibm-plex-sans-thai@5.3.0/400.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/ibm-plex-sans-thai@5.3.0/500.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/ibm-plex-sans-thai@5.3.0/600.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/ibm-plex-sans-thai@5.3.0/700.css">
 <style>
 /* VOICE: a shop counter tool, calm and quick, Thai first
    IDEA: the tag tied on every silk piece, and the stock ledger behind the counter
@@ -50,7 +55,6 @@ header p{margin:4px 0 12px;color:#f3d9dc;font-size:15px}
 </style>
 <header>
   <div class="wrap">
-    <button class="out fbtn" id="fontBtn" type="button" aria-label="ทดลองฟอนต์" title="ทดลองฟอนต์">Aa</button>
     <button class="out" id="logout" type="button" aria-label="ออกจากระบบ" title="ออกจากระบบ"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M14 4h5v16h-5M10 8l-4 4 4 4M6 12h10"/></svg></button>
     <h1><img class="logo" src="apple-touch-icon.png" alt="" width="44" height="44"><span class="t1">คลังผ้า</span><span class="t2">บ้านผ้าไหมชนบท</span></h1>
     <nav class="tabs" role="tablist">
@@ -320,14 +324,6 @@ dialog::backdrop{background:#0008}
     <span id="selSt" class="note"></span>
   </div>
   <dialog id="dlg"><div class="dl" id="dlBody"></div></dialog>
-  <dialog id="fontDlg"><div class="dl">
-    <div class="row" style="justify-content:space-between;margin-bottom:12px"><h2 style="font-size:22px">ทดลองฟอนต์</h2><button class="dlx" type="button" data-fx aria-label="ปิด">✕</button></div>
-    <label class="f"><span>เนื้อหา ปุ่ม ช่องกรอก</span><select id="fBody"></select></label>
-    <label class="f" style="margin-top:10px"><span>หัวข้อ รหัสผ้า</span><select id="fHead"></select></label>
-    <div class="fprev"><b>A-004 ผ้าไหมมัดหมี่ลายลูกแก้ว</b><p>ราคา ฿3,490 ต่อผืน ชุด 2 ผืน สีแดงครั่ง กับ ทอง ทอมือจากบ้านโนนเขวา อ.ชนบท</p></div>
-    <p class="note">เปลี่ยนแล้วเห็นผลทันทั้งหน้า ตั้งค่าเก็บไว้ในเครื่องนี้เท่านั้น ถ้าชอบตัวไหน บอกผมได้ จะตั้งให้ทุกเครื่องใช้ตัวนั้น</p>
-    <div class="row" style="margin-top:8px"><button class="pri" type="button" data-fx>ใช้ฟอนต์นี้</button><button type="button" id="fReset">กลับไปใช้ฟอนต์ของ Apple</button></div>
-  </div></dialog>
 </section>
 
 <section id="t-pat" class="sec hide">
@@ -484,9 +480,9 @@ header h1 .t2{font:500 14px/1.3 "Noto Sans Thai",sans-serif;color:var(--mut)}
 }
 
 /* ===== ตัวอักษรและความโค้งตามแนวทาง Apple (HIG) =====
-   ตัวอักษร: SF Pro (อังกฤษ/ตัวเลข) + Thonburi (ไทย) ซึ่งมีในเครื่อง Apple อยู่แล้ว ไม่ต้องโหลด
+   ตัวอักษร: IBM Plex Sans Thai ทั้งหมด (ถ้าโหลดไม่ได้ใช้ SF Pro + Thonburi ของเครื่องแทน)
    ความโค้ง: การ์ด 18 / หน้าต่าง 16 / ปุ่ม-ช่องกรอก 12 หรือแคปซูล / ของที่ซ้อนในการ์ด = โค้งนอก - ระยะห่าง */
-:root{--sys:-apple-system,BlinkMacSystemFont,"SF Pro Text","SF Pro Display","Thonburi","Sukhumvit Set",system-ui,"Noto Sans Thai",sans-serif;
+:root{--sys:"IBM Plex Sans Thai",-apple-system,BlinkMacSystemFont,"SF Pro Text","SF Pro Display","Thonburi","Sukhumvit Set",system-ui,"Noto Sans Thai",sans-serif;
   --r-card:18px;--r-modal:16px;--r-field:12px}
 body,button,input,select,textarea,h1,h2,h3,.drop b,.c .t b,.camtop b,header h1 .t2,.dlh span,.tg-h,.tg-l{font-family:var(--sys)}
 body{line-height:1.5}
@@ -506,14 +502,6 @@ dialog{border-radius:var(--r-modal)}
 /* มุมโค้งต่อเนื่องแบบ iPhone (squircle) สำหรับเบราว์เซอร์ที่รองรับแล้ว */
 @supports (corner-shape:squircle){.drop,.c,.ed,.tgform,dialog,.selbar,input,select,textarea,.tagread,.box{corner-shape:superellipse(1.6)}}
 
-/* ===== ทดลองฟอนต์ ===== */
-:root{--head:var(--sys)}
-h1,h2,h3,.c .nm,.drop b,.dlh{font-family:var(--head)}
-.fbtn{right:calc(max(4vw,14px) + 48px);font-weight:700;font-size:15px;letter-spacing:-.02em}
-.fprev{margin:14px 0 6px;padding:14px 16px;background:#f5f5f7;border-radius:12px}
-.fprev b{display:block;font-family:var(--head);font-size:20px;font-weight:700;line-height:1.3}
-.fprev p{margin:6px 0 0;font-size:16px;line-height:1.55}
-@media(max-width:600px){.fbtn{right:calc(max(16px,env(safe-area-inset-right)) + 46px)}}
 </style>
 <script>
 {
@@ -556,23 +544,6 @@ function showLogin(msg){$('#login').classList.remove('hide');$('#loginSt').textC
 $('#loginForm').onsubmit=async e=>{e.preventDefault();pin=$('#pinIn').value.trim();if(!pin)return;$('#loginSt').textContent='กำลังตรวจ…';
   try{const r=await api('login');AI=!!r.ai;try{localStorage.setItem('silkPin',pin)}catch(_){}$('#login').classList.add('hide');$('#pinIn').value='';applyAI();load()}
   catch(err){if(err.code!=='pin')$('#loginSt').textContent='เชื่อมต่อไม่ได้ ตรวจอินเทอร์เน็ต'}};
-/* ทดลองฟอนต์: โหลดจาก jsDelivr (Fontsource) เฉพาะตัวที่เลือก เก็บค่าไว้ในเครื่องนี้ */
-const SYS_STACK='-apple-system,BlinkMacSystemFont,"SF Pro Text","SF Pro Display","Thonburi","Sukhumvit Set",system-ui,"Noto Sans Thai",sans-serif';
-const FONTS=[['sys','ระบบ Apple (SF Pro + Thonburi)'],['IBM Plex Sans Thai','IBM Plex Sans Thai','ibm-plex-sans-thai'],['Noto Sans Thai','Noto Sans Thai','noto-sans-thai'],['Anuphan','Anuphan','anuphan'],
-  ['Sarabun','Sarabun','sarabun'],['Bai Jamjuree','Bai Jamjuree','bai-jamjuree'],['Kanit','Kanit (หัวข้อ)','kanit'],['Prompt','Prompt (หัวข้อ)','prompt'],['Mitr','Mitr (หัวข้อ)','mitr'],['Chakra Petch','Chakra Petch (หัวข้อ)','chakra-petch']];
-const fontLoaded=new Set();
-function loadFont(fam){const f=FONTS.find(x=>x[0]===fam);if(!f||!f[2]||fontLoaded.has(fam))return;fontLoaded.add(fam);
-  for(const w of [400,500,600,700]){const l=document.createElement('link');l.rel='stylesheet';l.href=`https://cdn.jsdelivr.net/npm/@fontsource/${f[2]}@5.3.0/${w}.css`;document.head.appendChild(l)}}
-const fstack=fam=>fam&&fam!=='sys'?`"${fam}",${SYS_STACK}`:SYS_STACK;
-function applyFont(b,h){loadFont(b);loadFont(h);const r=document.documentElement.style;r.setProperty('--sys',fstack(b));r.setProperty('--head',fstack(h))}
-let fontPick={b:'sys',h:'sys'};try{fontPick={...fontPick,...JSON.parse(localStorage.getItem('silkFont')||'{}')}}catch(_){}
-applyFont(fontPick.b,fontPick.h);
-const fopts=sel=>FONTS.map(f=>`<option value="${esc(f[0])}"${f[0]===sel?' selected':''}>${esc(f[1])}</option>`).join('');
-$('#fontBtn').onclick=()=>{$('#fBody').innerHTML=fopts(fontPick.b);$('#fHead').innerHTML=fopts(fontPick.h);$('#fontDlg').showModal()};
-function setFont(){fontPick={b:$('#fBody').value,h:$('#fHead').value};applyFont(fontPick.b,fontPick.h);try{localStorage.setItem('silkFont',JSON.stringify(fontPick))}catch(_){}}
-$('#fBody').onchange=setFont;$('#fHead').onchange=setFont;
-$('#fReset').onclick=()=>{$('#fBody').value='sys';$('#fHead').value='sys';setFont()};
-$('#fontDlg').addEventListener('click',e=>{if(e.target.closest('[data-fx]')||e.target.id==='fontDlg')$('#fontDlg').close()});
 $('#logout').onclick=()=>{pin='';try{localStorage.removeItem('silkPin')}catch(_){}items=[];renderStock();showLogin()};
 
 /* tabs */
@@ -606,14 +577,15 @@ function crop34(i,max){const w=i.naturalWidth,h=i.naturalHeight;let sw=w,sh=w/RA
   c.getContext('2d').drawImage(i,(w-sw)/2,(h-sh)/2,sw,sh,0,0,c.width,c.height);return new Promise(r=>c.toBlob(r,'image/jpeg',.88))}
 async function toJpeg(file,max=1600){const u=URL.createObjectURL(file);try{return await crop34(await loadImg(u),max)}finally{URL.revokeObjectURL(u)}}
 async function saleImage(src,code,price,qty){qty=Math.max(1,Number(qty)||1);
+  try{await Promise.all([document.fonts.load('700 60px "IBM Plex Sans Thai"','บ้านผ้าไหม'),document.fonts.load('600 30px "IBM Plex Sans Thai"','บ้านผ้าไหม')])}catch(_){}
   const i=await loadImg(src);const W=Math.min(1200,i.naturalWidth),H=Math.round(i.naturalHeight*W/i.naturalWidth),B=Math.round(W*.17);
   const c=document.createElement('canvas');c.width=W;c.height=H+B;const g=c.getContext('2d');
   g.drawImage(i,0,0,W,H);g.fillStyle='#8a1c2b';g.fillRect(0,H,W,B);g.fillStyle='#c8961e';g.fillRect(0,H,W,Math.max(3,W*.006));
   const p=W*.045;
-  g.fillStyle='#e9c46a';g.font=`600 ${Math.round(B*.2)}px -apple-system,"SF Pro Display",Thonburi,system-ui,sans-serif`;g.fillText('บ้านผ้าไหมชนบท',p,H+B*.36);
-  g.fillStyle='#fff';g.font=`700 ${Math.round(B*.36)}px -apple-system,"SF Pro Display",Thonburi,system-ui,sans-serif`;g.fillText((code||'')+(qty>1?'   ชุด '+qty+' ผืน':''),p,H+B*.8);
-  g.fillStyle='#e9c46a';g.font=`700 ${Math.round(B*.44)}px -apple-system,"SF Pro Display",Thonburi,system-ui,sans-serif`;g.textAlign='left';const pt=Number(price)>0?'฿'+Number(price).toLocaleString('th-TH'):'';g.fillText(pt,W-p-g.measureText(pt).width-(qty>1?B*.62:0),H+B*.72);
-  if(qty>1&&pt){g.font=`600 ${Math.round(B*.2)}px -apple-system,"SF Pro Display",Thonburi,system-ui,sans-serif`;const u='/ผืน';g.fillText(u,W-p-B*.6+B*.06,H+B*.72)}
+  g.fillStyle='#e9c46a';g.font=`600 ${Math.round(B*.2)}px "IBM Plex Sans Thai",-apple-system,"SF Pro Display",Thonburi,system-ui,sans-serif`;g.fillText('บ้านผ้าไหมชนบท',p,H+B*.36);
+  g.fillStyle='#fff';g.font=`700 ${Math.round(B*.36)}px "IBM Plex Sans Thai",-apple-system,"SF Pro Display",Thonburi,system-ui,sans-serif`;g.fillText((code||'')+(qty>1?'   ชุด '+qty+' ผืน':''),p,H+B*.8);
+  g.fillStyle='#e9c46a';g.font=`700 ${Math.round(B*.44)}px "IBM Plex Sans Thai",-apple-system,"SF Pro Display",Thonburi,system-ui,sans-serif`;g.textAlign='left';const pt=Number(price)>0?'฿'+Number(price).toLocaleString('th-TH'):'';g.fillText(pt,W-p-g.measureText(pt).width-(qty>1?B*.62:0),H+B*.72);
+  if(qty>1&&pt){g.font=`600 ${Math.round(B*.2)}px "IBM Plex Sans Thai",-apple-system,"SF Pro Display",Thonburi,system-ui,sans-serif`;const u='/ผืน';g.fillText(u,W-p-B*.6+B*.06,H+B*.72)}
   return await new Promise(r=>c.toBlob(r,'image/jpeg',.88))}
 
 async function makeThumb(src){try{const i=await loadImg(src);const k=Math.min(1,360/Math.max(i.naturalWidth,i.naturalHeight));
