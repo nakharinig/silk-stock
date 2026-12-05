@@ -86,7 +86,7 @@ header .wrap{position:relative}header h1{padding-right:120px}
   <div class="camtop"><b id="camCount">ถ่ายแล้ว 0 รูป</b><button type="button" id="camClose">เสร็จ ไปกรอกข้อมูล</button></div>
   <div class="viewport"><video id="camVideo" playsinline autoplay muted></video><div id="camFlash"></div></div>
   <div class="cambar">
-    <div class="ratios" role="group" aria-label="สัดส่วนภาพ"><button type="button" data-r="4:3">4:3</button><button type="button" data-r="16:9">16:9</button></div>
+    <div class="ratios" role="group" aria-label="สัดส่วนภาพ"><button type="button" data-r="16:9">16:9</button><button type="button" data-r="4:3">4:3</button></div>
     <button type="button" id="shutter" aria-label="ถ่ายรูป"></button>
     <div class="camlast" id="camLast"></div>
   </div>
@@ -157,7 +157,7 @@ header .wrap{position:relative}header h1{padding-right:120px}
     </label>
     <button type="button" class="drop cam" id="camBtn">
       <b>ถ่ายรูป</b>
-      <span class="note">เลือก 4:3 หรือ 16:9</span>
+      <span class="note">16:9 หรือ 4:3</span>
     </button>
     <input id="cam" type="file" accept="image/*" capture="environment" class="hide">
   </div>
@@ -226,7 +226,7 @@ header .wrap{position:relative}header h1{padding-right:120px}
 .tools input{flex:1 1 240px;width:auto}
 .cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:14px;margin-top:16px}
 .c{border:1px solid var(--line);border-radius:14px;overflow:hidden;background:var(--card);display:flex;flex-direction:column}
-.ph{aspect-ratio:3/4;position:relative;background:var(--line);transition:background-color .4s;overflow:hidden}
+.ph{aspect-ratio:1600/1172;position:relative;background:var(--line);transition:background-color .4s;overflow:hidden}
 .ph img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;display:block}
 .views{display:flex;gap:4px;margin-left:auto}
 @media(max-width:600px){.tools .chips button{min-height:36px;padding:4px 12px;font-size:14px}.tools{gap:8px}}
@@ -359,8 +359,8 @@ function addBlob(blob){const q={id:Math.random().toString(36).slice(2),file:blob
 
 /* กล้องในหน้าเว็บ: เห็นกรอบ 4:3 หรือ 16:9 ตรงกับรูปที่ได้จริง ถ่ายต่อเนื่องได้ */
 const NATIVE_CAM=false;
-let camStream=null,camRatio='4:3',camShots=0;
-try{camRatio=localStorage.getItem('silkRatio')||'4:3'}catch(e){}
+let camStream=null,camRatio='16:9',camShots=0;
+try{camRatio=localStorage.getItem('silkRatio2')||'16:9'}catch(e){}
 const tall=()=>innerHeight>innerWidth;
 function ratioVal(){const [a,b]=camRatio.split(':').map(Number);return tall()?b/a:a/b}
 function layoutCam(){const vp=$('.viewport');const W=vp.clientWidth,H=vp.clientHeight,r=ratioVal();let w=W,h=W/r;if(h>H){h=H;w=H*r}
@@ -383,7 +383,7 @@ async function shoot(){const v=$('#camVideo');const vw=v.videoWidth,vh=v.videoHe
   const q=addBlob(blob);camShots++;$('#camCount').textContent=`ถ่ายแล้ว ${camShots} รูป`;
   const im=new Image();im.src=q.url;im.alt='';$('#camLast').replaceChildren(im)}
 $('#camBtn').onclick=openCam;$('#camClose').onclick=closeCam;$('#shutter').onclick=shoot;
-document.querySelector('.ratios').onclick=e=>{const b=e.target.closest('[data-r]');if(!b)return;camRatio=b.dataset.r;try{localStorage.setItem('silkRatio',camRatio)}catch(_){}renderRatios();layoutCam()};
+document.querySelector('.ratios').onclick=e=>{const b=e.target.closest('[data-r]');if(!b)return;camRatio=b.dataset.r;try{localStorage.setItem('silkRatio2',camRatio)}catch(_){}renderRatios();layoutCam()};
 addEventListener('resize',()=>{if(camStream)layoutCam()});
 let reading=false;
 async function readNext(){if(reading||!AI)return;const q=queue.find(x=>x.st==='wait');if(!q)return;reading=true;q.st='reading';renderStrip();
