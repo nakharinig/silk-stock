@@ -387,7 +387,7 @@ const IMG=p=>p?BASE+'/storage/v1/object/public/silk/'+p.split('/').map(encodeURI
 const $=s=>document.querySelector(s);
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const DEF_PAT=['หมี่ขอ','หมี่คั่น','หมี่โคม','ลายโบราณ','ลายประยุกต์'];
-const SILK=['ไม่ระบุ','ไหมแท้','ไหมผสม'];
+const SILK=['ไหมจุล','ไหมบ้าน','ไหมผสม','ไม่ระบุ'];
 const TECH=['ไม่ระบุ','มัดหมี่ 2 ตะกอ','มัดหมี่ 3 ตะกอ','ทอยกดอก','อื่นๆ'];
 const DYE=['ไม่ระบุ','สีธรรมชาติ','สีเคมี'];
 const SUITS=['ตัดชุด','ออกงาน','งานแต่ง','ใส่ทำงาน','ของฝาก'];
@@ -506,10 +506,10 @@ $('#strip').onclick=e=>{const m=e.target.closest('[data-m]');if(m){mergeQ(queue.
   const b=e.target.closest('.th');if(b)openQ(queue.find(q=>q.id===b.dataset.q))};
 
 /* editor */
-function setForm(d){for(const k of FIELDS){const el=$('#'+k);if(el)el.value=d[k]??(el.tagName==='SELECT'?el.options[0].value:'')}
+function setForm(d){for(const k of FIELDS){const el=$('#'+k);if(el&&el.tagName==='SELECT'&&d[k]&&![...el.options].some(o=>o.value===d[k]))el.add(new Option(d[k]));if(el)el.value=d[k]??(el.tagName==='SELECT'?el.options[0].value:'')}
   suitSel=new Set(d.suits||[]);renderSuits()}
 function getForm(){const d={};for(const k of FIELDS)d[k]=$('#'+k).value.trim();d.price=Number(String(d.price).replace(/[^\d.]/g,''))||0;d.code=d.code.toUpperCase();d.suits=[...suitSel];return d}
-function openEditor(){$('#ed').classList.remove('hide');$('#noCur').classList.add('hide');for(const s of ['#saveSt','#fillSt','#genSt'])$(s).textContent=''}
+function openEditor(){const ed=!!(cur&&cur.edit);$('#save').textContent=ed?'เสร็จสิ้น':'บันทึก แล้วไปผืนถัดไป';$('#skip').textContent=ed?'ยกเลิก':'ข้ามผืนนี้';$('#ed').classList.remove('hide');$('#noCur').classList.add('hide');for(const s of ['#saveSt','#fillSt','#genSt'])$(s).textContent=''}
 const STICKY=['pattern','silk','tech','dye','size','origin'];
 let last=null,doneCount=0,saving=[],keep=true;
 try{keep=localStorage.getItem('silkKeep')!=='0'}catch(e){}
@@ -541,7 +541,7 @@ function openItem(it){cur={edit:it.id,it,ex:[],keep:[...(it.extra_paths||[])]};s
   const s=$('#pSale');if(it.sale_path){s.src=IMG(it.sale_path);s.classList.remove('hide');$('#pSaleNote').classList.add('hide')}
   const t=$('#tagread');t.className='tagread';t.textContent='กำลังแก้ข้อมูลผ้าที่อยู่ในคลัง';openEditor();renderStrip();renderExtras();show('new')}
 function closeCur(){cur=null;$('#ed').classList.add('hide');const n=queue[0];if(n)openQ(n);else{$('#noCur').classList.remove('hide');renderStrip()}}
-$('#skip').onclick=()=>{if(cur&&cur.q){queue=queue.filter(q=>q!==cur.q);queue.push(cur.q)}closeCur()};
+$('#skip').onclick=()=>{if(cur&&cur.edit){closeCur();show('stock');return}if(cur&&cur.q){queue=queue.filter(q=>q!==cur.q);queue.push(cur.q)}closeCur()};
 
 /* รูปเพิ่มเติม: ผืนละไม่เกิน 4 รูป (รวมรูปหลักเป็น 5) */
 const exLeft=()=>cur?4-cur.keep.length-cur.ex.length:0;
@@ -594,7 +594,7 @@ $('#form').onsubmit=e=>{e.preventDefault();const st=$('#saveSt');if(!cur)return;
   if(t.has(d.code)){st.innerHTML='<span class="err">รหัส '+esc(d.code)+' มีในคลังแล้ว ตรวจป้ายอีกครั้ง</span>';$('#code').select();return}
   const job={d,q:cur.q||null,edit:cur.edit||null,it:cur.it||null,ex:cur.ex.slice(),keep:cur.keep.slice()};
   if(job.q){job.q.err=null;job.q.data=null;queue=queue.filter(q=>q!==job.q)}
-  last=d;saving.push(job);closeCur();runSave()};
+  if(!job.edit)last=d;saving.push(job);closeCur();if(job.edit)show('stock');runSave()};
 let savingNow=false;
 async function runSave(){if(savingNow)return;const job=saving[0];if(!job){renderProg();return}savingNow=true;renderProg();
   const {d,q}=job;
