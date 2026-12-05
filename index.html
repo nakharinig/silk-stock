@@ -65,6 +65,33 @@ header p{margin:4px 0 12px;color:#f3d9dc;font-size:15px}
 .out{position:absolute;right:max(4vw,14px);top:18px;background:transparent;border-color:#ffffff55;color:#fff;min-height:36px;padding:4px 12px;font-size:14px}
 header .wrap{position:relative}header h1{padding-right:120px}
 </style>
+<style>
+#camv{position:fixed;inset:0;z-index:60;background:#000;display:flex;flex-direction:column;color:#fff}
+.camtop{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:max(10px,env(safe-area-inset-top)) 14px 10px}
+.camtop button{background:transparent;color:#fff;border-color:#ffffff66}
+.camtop b{font-family:Anuphan}
+.viewport{flex:1;display:grid;place-items:center;overflow:hidden;min-height:0;position:relative}
+#camVideo{display:block;object-fit:cover;background:#111;outline:2px solid #ffffff55}
+#camFlash{position:absolute;inset:0;background:#fff;opacity:0;pointer-events:none;transition:opacity .25s}
+.cambar{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:center;gap:10px;padding:16px 18px max(16px,env(safe-area-inset-bottom))}
+.ratios{display:flex;gap:6px}
+.ratios button{min-height:40px;padding:4px 12px;background:transparent;color:#fff;border-color:#ffffff66}
+.ratios button[aria-pressed=true]{background:#fff;color:#000;border-color:#fff}
+#shutter{width:74px;height:74px;min-height:74px;border-radius:50%;border:5px solid #fff;background:var(--gold);padding:0}
+#shutter:active{transform:scale(.92)}
+.camlast{justify-self:end;width:56px;height:56px;border-radius:10px;overflow:hidden;background:#222;border:2px solid #ffffff55}
+.camlast img{width:100%;height:100%;object-fit:cover;display:block}
+</style>
+<div id="camv" class="hide" role="dialog" aria-label="กล้องถ่ายรูปผ้า">
+  <div class="camtop"><b id="camCount">ถ่ายแล้ว 0 รูป</b><button type="button" id="camClose">เสร็จ ไปกรอกข้อมูล</button></div>
+  <div class="viewport"><video id="camVideo" playsinline autoplay muted></video><div id="camFlash"></div></div>
+  <div class="cambar">
+    <div class="ratios" role="group" aria-label="สัดส่วนภาพ"><button type="button" data-r="4:3">4:3</button><button type="button" data-r="16:9">16:9</button></div>
+    <button type="button" id="shutter" aria-label="ถ่ายรูป"></button>
+    <div class="camlast" id="camLast"></div>
+  </div>
+</div>
+
 <div id="login" class="hide">
   <form id="loginForm">
     <h2>บ้านผ้าไหมชนบท</h2>
@@ -128,11 +155,11 @@ header .wrap{position:relative}header h1{padding-right:120px}
       <span class="note">ให้เห็นป้ายรหัสและราคาชัดๆ</span>
       <input id="files" type="file" accept="image/jpeg,image/png,image/webp" multiple>
     </label>
-    <label class="drop cam" for="cam">
+    <button type="button" class="drop cam" id="camBtn">
       <b>ถ่ายรูป</b>
-      <span class="note">เปิดกล้องมือถือ</span>
-      <input id="cam" type="file" accept="image/*" capture="environment">
-    </label>
+      <span class="note">เลือก 4:3 หรือ 16:9</span>
+    </button>
+    <input id="cam" type="file" accept="image/*" capture="environment" class="hide">
   </div>
   <div id="prog" class="prog hide"></div>
   <div id="strip" class="strip"></div>
@@ -328,6 +355,36 @@ function addFiles(e){const fs=[...e.target.files];e.target.value='';
   for(const f of fs)queue.push({id:Math.random().toString(36).slice(2),file:f,url:URL.createObjectURL(f),st:AI?'wait':'manual',read:null});
   renderStrip();if(!cur&&queue.length)openQ(queue[0]);readNext()}
 $('#files').onchange=addFiles;$('#cam').onchange=addFiles;
+function addBlob(blob){const q={id:Math.random().toString(36).slice(2),file:blob,url:URL.createObjectURL(blob),st:AI?'wait':'manual',read:null};queue.push(q);renderStrip();readNext();return q}
+
+/* กล้องในหน้าเว็บ: เห็นกรอบ 4:3 หรือ 16:9 ตรงกับรูปที่ได้จริง ถ่ายต่อเนื่องได้ */
+const NATIVE_CAM=false;
+let camStream=null,camRatio='4:3',camShots=0;
+try{camRatio=localStorage.getItem('silkRatio')||'4:3'}catch(e){}
+const tall=()=>innerHeight>innerWidth;
+function ratioVal(){const [a,b]=camRatio.split(':').map(Number);return tall()?b/a:a/b}
+function layoutCam(){const vp=$('.viewport');const W=vp.clientWidth,H=vp.clientHeight,r=ratioVal();let w=W,h=W/r;if(h>H){h=H;w=H*r}
+  const v=$('#camVideo');v.style.width=Math.floor(w)+'px';v.style.height=Math.floor(h)+'px'}
+function renderRatios(){for(const b of document.querySelectorAll('.ratios button'))b.setAttribute('aria-pressed',b.dataset.r===camRatio)}
+async function openCam(){
+  if(NATIVE_CAM||!(navigator.mediaDevices&&navigator.mediaDevices.getUserMedia)){$('#cam').click();return}
+  try{camStream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'},width:{ideal:3840},height:{ideal:2160}},audio:false})}
+  catch(e){banner('เปิดกล้องในหน้าเว็บไม่ได้ (อาจยังไม่ได้อนุญาตกล้อง) ใช้กล้องของมือถือแทน',5000);$('#cam').click();return}
+  $('#camVideo').srcObject=camStream;$('#camv').classList.remove('hide');camShots=0;$('#camCount').textContent='ถ่ายแล้ว 0 รูป';$('#camLast').innerHTML='';
+  renderRatios();requestAnimationFrame(layoutCam)}
+function closeCam(){if(camStream)camStream.getTracks().forEach(t=>t.stop());camStream=null;$('#camv').classList.add('hide');
+  if(!cur&&queue.length)openQ(queue[0]);else renderStrip()}
+async function shoot(){const v=$('#camVideo');const vw=v.videoWidth,vh=v.videoHeight;if(!vw)return;
+  const r=ratioVal();let sw=vw,sh=vw/r;if(sh>vh){sh=vh;sw=vh*r}
+  const k=Math.min(1,1600/Math.max(sw,sh)),c=document.createElement('canvas');c.width=Math.round(sw*k);c.height=Math.round(sh*k);
+  c.getContext('2d').drawImage(v,(vw-sw)/2,(vh-sh)/2,sw,sh,0,0,c.width,c.height);
+  const f=$('#camFlash');f.style.transition='none';f.style.opacity='.8';requestAnimationFrame(()=>{f.style.transition='opacity .25s';f.style.opacity='0'});
+  const blob=await new Promise(res=>c.toBlob(res,'image/jpeg',.9));if(!blob)return;
+  const q=addBlob(blob);camShots++;$('#camCount').textContent=`ถ่ายแล้ว ${camShots} รูป`;
+  const im=new Image();im.src=q.url;im.alt='';$('#camLast').replaceChildren(im)}
+$('#camBtn').onclick=openCam;$('#camClose').onclick=closeCam;$('#shutter').onclick=shoot;
+document.querySelector('.ratios').onclick=e=>{const b=e.target.closest('[data-r]');if(!b)return;camRatio=b.dataset.r;try{localStorage.setItem('silkRatio',camRatio)}catch(_){}renderRatios();layoutCam()};
+addEventListener('resize',()=>{if(camStream)layoutCam()});
 let reading=false;
 async function readNext(){if(reading||!AI)return;const q=queue.find(x=>x.st==='wait');if(!q)return;reading=true;q.st='reading';renderStrip();
   try{q.blob=await toJpeg(q.file,1400);q.read=await api('ai',{task:'read',image:await toB64(q.blob)});q.st='ready'}
