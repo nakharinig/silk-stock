@@ -2,7 +2,7 @@
 <html lang="th">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>คลังผ้า บ้านผ้าไหมชนบท</title>
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="icon" type="image/png" href="apple-touch-icon.png">
@@ -53,13 +53,12 @@ header p{margin:4px 0 12px;color:#f3d9dc;font-size:15px}
 <header>
   <div class="wrap">
     <button class="out" id="logout" type="button" aria-label="ออกจากระบบ" title="ออกจากระบบ"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M14 4h5v16h-5M10 8l-4 4 4 4M6 12h10"/></svg></button>
-    <h1><img class="logo" src="apple-touch-icon.png" alt="บ้านผ้าไหมชนบท" width="44" height="44">คลังผ้า <span>บ้านผ้าไหมชนบท</span></h1>
-    <p>ถ่ายรูปผ้าที่ติดป้ายรหัสและราคา ระบบอ่านป้าย กรอกรายละเอียด แล้วเขียนคำบรรยายให้</p>
+    <h1><img class="logo" src="apple-touch-icon.png" alt="" width="44" height="44"><span class="t1">คลังผ้า</span><span class="t2">บ้านผ้าไหมชนบท</span></h1>
     <nav class="tabs" role="tablist">
-      <button role="tab" data-tab="new" aria-selected="true">ลงผ้าใหม่ <b id="qCount"></b></button>
-      <button role="tab" data-tab="stock" aria-selected="false">คลังผ้า <b id="sCount"></b></button>
-      <button role="tab" data-tab="pat" aria-selected="false">รายชื่อลาย</button>
-      <button role="tab" data-tab="tag" aria-selected="false">พิมพ์ป้าย</button>
+      <button role="tab" data-tab="new" aria-selected="true"><svg class="ti" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg><span>ลงผ้าใหม่</span><b id="qCount"></b></button>
+      <button role="tab" data-tab="stock" aria-selected="false"><svg class="ti" viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="7" height="7" rx="1.5"/><rect x="13" y="4" width="7" height="7" rx="1.5"/><rect x="4" y="13" width="7" height="7" rx="1.5"/><rect x="13" y="13" width="7" height="7" rx="1.5"/></svg><span>คลังผ้า</span><b id="sCount"></b></button>
+      <button role="tab" data-tab="pat" aria-selected="false"><svg class="ti" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 6h14M5 12h14M5 18h9"/></svg><span>รายชื่อลาย</span></button>
+      <button role="tab" data-tab="tag" aria-selected="false"><svg class="ti" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 9V4h10v5M7 17H5v-6h14v6h-2M7 14h10v6H7z"/></svg><span>พิมพ์ป้าย</span></button>
     </nav>
   </div>
 </header>
@@ -429,6 +428,53 @@ dialog{border-radius:24px;box-shadow:0 20px 60px rgba(0,0,0,.25);background:#fff
 .cards.selmode .ck{display:grid}.cards.selmode .c{cursor:pointer}.cards.selmode select{display:none}
 .cards.selmode .c.sel{outline:3px solid var(--red2);outline-offset:-3px}.c.sel .ck{background:var(--red2);border-color:var(--red2);color:#fff}
 .cards.selmode{padding-bottom:110px}
+
+/* ===== ปรับสำหรับโทรศัพท์ (iPhone) ===== */
+html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
+button,a,select,input,label{-webkit-tap-highlight-color:transparent;touch-action:manipulation}
+header h1{display:grid;grid-template-columns:auto 1fr;grid-template-rows:auto auto;column-gap:12px;align-items:center;padding-right:56px}
+header h1 .logo{grid-row:1/3;margin:0}
+header h1 .t1{font-size:26px;line-height:1.1;letter-spacing:-.01em}
+header h1 .t2{font:500 14px/1.3 "Noto Sans Thai",sans-serif;color:var(--mut)}
+.out{top:calc(14px + env(safe-area-inset-top))}
+.ti{display:none;width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.tabs b:empty{display:none}
+.tabs b{display:inline-grid;place-items:center;min-width:20px;height:20px;padding:0 6px;margin-left:6px;border-radius:10px;background:var(--red2);color:#fff;font-size:12px;font-weight:700;line-height:1}
+.c .d .cl{font-size:13px}
+.c .pr .set{font-style:normal;font-size:12px;font-weight:600;color:var(--red2);background:#f9ecee;border-radius:6px;padding:1px 6px;margin-left:6px;vertical-align:2px}
+.dlh{font-size:24px;display:flex;flex-direction:column;gap:2px}
+.dlh span{font:600 17px/1.3 "Noto Sans Thai",sans-serif;color:var(--red2)}
+@media(max-width:600px){
+  header .wrap{padding-top:calc(10px + env(safe-area-inset-top));padding-bottom:10px;padding-left:max(16px,env(safe-area-inset-left));padding-right:max(16px,env(safe-area-inset-right))}
+  header h1{margin:0;column-gap:10px}
+  header h1 .t1{font-size:21px}
+  header h1 .t2{font-size:12.5px}
+  .logo{width:38px;height:38px}
+  .out{top:calc(12px + env(safe-area-inset-top));right:max(16px,env(safe-area-inset-right));min-height:38px;width:38px;padding:0;justify-content:center}
+  /* แถบเมนูล่างแบบแอป iPhone */
+  .tabs{position:fixed;left:0;right:0;bottom:0;z-index:40;display:grid;grid-template-columns:repeat(4,1fr);max-width:none;margin:0;gap:0;border-radius:0;
+    padding:4px max(6px,env(safe-area-inset-left)) calc(4px + env(safe-area-inset-bottom)) max(6px,env(safe-area-inset-right));
+    background:rgba(250,250,252,.9);-webkit-backdrop-filter:saturate(180%) blur(20px);backdrop-filter:saturate(180%) blur(20px);border-top:.5px solid rgba(0,0,0,.18)}
+  .tabs button,.tabs button[aria-selected=true]{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;min-height:50px;padding:4px 0;
+    font-size:11px;font-weight:600;letter-spacing:0;color:#8a8a8f;background:transparent;box-shadow:none;border-radius:0}
+  .tabs button[aria-selected=true]{color:var(--red2)}
+  .tabs .ti{display:block}
+  .tabs b{position:absolute;top:2px;left:calc(50% + 6px);margin:0;min-width:18px;height:18px;font-size:11px;padding:0 5px;border-radius:9px}
+  body{padding-bottom:calc(62px + env(safe-area-inset-bottom))}
+  main.wrap{padding-left:max(16px,env(safe-area-inset-left));padding-right:max(16px,env(safe-area-inset-right))}
+  .actions{bottom:calc(58px + env(safe-area-inset-bottom));margin:0 -16px;padding:10px 16px;box-shadow:0 -6px 16px rgba(0,0,0,.05)}
+  .selbar{bottom:calc(66px + env(safe-area-inset-bottom))}
+  /* ช่องกรอกตัวอักษร 16px ขึ้นไป iPhone จะไม่ซูมหน้าเองตอนแตะ */
+  input,select,textarea{font-size:16px}
+  #stF{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;-webkit-overflow-scrolling:touch;margin-right:-16px;padding-right:16px}
+  #stF::-webkit-scrollbar{display:none}
+  #stF button{flex:none}
+  dialog{max-width:100%;width:100%;margin:auto 0 0;border-radius:22px 22px 0 0;max-height:92vh;max-height:92dvh}
+  .dl{padding-bottom:calc(16px + env(safe-area-inset-bottom))}
+  #tagSheet{justify-content:center}
+  /* เบลอพื้นหลังทำให้แถบเมนูล่างติดอยู่ในหัวเว็บ จึงใช้พื้นทึบแทนบนโทรศัพท์ */
+  header{-webkit-backdrop-filter:none;backdrop-filter:none;background:rgba(255,255,255,.97)}
+}
 </style>
 <script>
 {
@@ -510,7 +556,7 @@ async function saleImage(src,code,price,qty){qty=Math.max(1,Number(qty)||1);
   g.drawImage(i,0,0,W,H);g.fillStyle='#8a1c2b';g.fillRect(0,H,W,B);g.fillStyle='#c8961e';g.fillRect(0,H,W,Math.max(3,W*.006));
   const p=W*.045;
   g.fillStyle='#e9c46a';g.font=`600 ${Math.round(B*.2)}px Anuphan,sans-serif`;g.fillText('บ้านผ้าไหมชนบท',p,H+B*.36);
-  g.fillStyle='#fff';g.font=`700 ${Math.round(B*.36)}px Anuphan,sans-serif`;g.fillText((code||'')+(qty>1?'  ·  '+qty+' ผืน':''),p,H+B*.8);
+  g.fillStyle='#fff';g.font=`700 ${Math.round(B*.36)}px Anuphan,sans-serif`;g.fillText((code||'')+(qty>1?'   ชุด '+qty+' ผืน':''),p,H+B*.8);
   g.fillStyle='#e9c46a';g.font=`700 ${Math.round(B*.44)}px Anuphan,sans-serif`;g.textAlign='left';const pt=Number(price)>0?'฿'+Number(price).toLocaleString('th-TH'):'';g.fillText(pt,W-p-g.measureText(pt).width-(qty>1?B*.62:0),H+B*.72);
   if(qty>1&&pt){g.font=`600 ${Math.round(B*.2)}px Anuphan,sans-serif`;const u='/ผืน';g.fillText(u,W-p-B*.6+B*.06,H+B*.72)}
   return await new Promise(r=>c.toBlob(r,'image/jpeg',.88))}
@@ -592,7 +638,7 @@ function readIssues(q){const r=q.read||{};const c=codeIssues(r.code,q),p=priceIs
   if(r.code&&r.code_sure===false)c.unshift('อ่านได้ไม่ชัด');if(r.price&&r.price_sure===false)p.unshift('อ่านได้ไม่ชัด');return {c,p}}
 function markField(id,on){$('#'+id).classList.toggle('chk',!!on)}
 function liveCheck(){if(!cur)return;const code=$('#code').value.trim().toUpperCase();const w=code?codeIssues(code,cur.q).filter(x=>x!=='รูปแบบรหัสไม่เหมือนผืนอื่นในร้าน'||code.length>=3):[];
-  const el=$('#codeWarn');el.textContent=w.join(' · ');el.classList.toggle('hide',!w.length);markField('code',w.length)}
+  const el=$('#codeWarn');el.textContent=w.join(' และ');el.classList.toggle('hide',!w.length);markField('code',w.length)}
 $('#code').addEventListener('input',liveCheck);$('#price').addEventListener('input',()=>markField('price',false));
 $('#tagread').addEventListener('click',e=>{const b=e.target.closest('[data-alt]');if(!b)return;$('#code').value=b.dataset.alt;liveCheck();$('#price').focus()});
 /* ===== ตัวอ่านป้ายของร้าน (โมเดลจำแนกตัวอักษรของร้านเอง ทำงานในเครื่อง ไม่ใช้ AI ไม่ใช้เน็ต) =====
@@ -795,10 +841,10 @@ async function readNext(){if(reading)return;const q=queue.find(x=>x.st==='wait')
   reading=false;renderStrip();if(cur&&cur.q===q)applyRead(q);readNext()}
 function renderStrip(){const lab={wait:'รออ่าน',reading:'กำลังอ่าน',ready:'พร้อม',error:'อ่านไม่ได้',manual:'รอกรอก'};
   $('#strip').innerHTML=queue.map(q=>`<div class="thw"><button class="th${q.err?' bad':''}" data-q="${q.id}" aria-current="${!!(cur&&cur.q===q)}"><img src="${q.url}" alt=""><span>${esc(q.err?'บันทึกไม่ผ่าน':q.read&&q.read.code?((q.st==='ready'&&(readIssues(q).c.length||readIssues(q).p.length))?'⚠ ':'')+q.read.code:lab[q.st])}</span></button><button class="thx" type="button" data-x="${q.id}" aria-label="เอารูปนี้ออก">✕</button>${cur&&cur.q!==q&&exLeft()>0?`<button class="thm" type="button" data-m="${q.id}">รวม</button>`:''}</div>`).join('');
-  $('#qCount').textContent=queue.length?`(${queue.length})`:'';renderProg()}
+  $('#qCount').textContent=queue.length||'';renderProg()}
 function renderProg(){const p=$('#prog');const n=saving.length;
   p.classList.toggle('hide',!queue.length&&!n&&!doneCount);
-  p.innerHTML=`รอกรอก ${queue.length} ผืน <span>· ลงแล้วรอบนี้ ${doneCount} ผืน${n?` · กำลังอัปโหลด ${n} ผืน`:''}</span>`}
+  p.innerHTML=`รอกรอก ${queue.length} ผืน <span>ลงแล้วรอบนี้ ${doneCount} ผืน${n?`, กำลังอัปโหลด ${n} ผืน`:''}</span>`}
 $('#strip').onclick=e=>{const m=e.target.closest('[data-m]');if(m){mergeQ(queue.find(q=>q.id===m.dataset.m));return}
   const x=e.target.closest('[data-x]');
   if(x){const q=queue.find(q=>q.id===x.dataset.x);if(!q)return;queue=queue.filter(z=>z!==q);URL.revokeObjectURL(q.url);if(cur&&cur.q===q)closeCur();else renderStrip();return}
@@ -832,7 +878,7 @@ function openQ(q){if(!q)return;cur={q,ex:q.ex||[],keep:[]};
   setTimeout(()=>{const c=$('#code'),p=$('#price');(c.value&&!q.err?p:c).focus()},60)}
 function applyRead(q){const t=$('#tagread');t.className='tagread';markField('code',false);markField('price',false);$('#codeWarn').classList.add('hide');
   if(q.st==='manual'){t.textContent='กรอกรหัสและราคาตามป้ายได้เลย';return}
-  if(q.st==='wait'||q.st==='reading'){t.textContent=(ocrReady?'':'โหลดตัวอ่านป้ายครั้งแรก (ครั้งต่อไปจะเร็ว) · ')+(q.tag?'กำลังอ่านป้ายจากรูปป้ายใกล้ๆ…':'กำลังอ่านป้าย…');return}
+  if(q.st==='wait'||q.st==='reading'){t.textContent=(ocrReady?'':'เตรียมตัวอ่านป้าย ')+(q.tag?'กำลังอ่านป้ายจากรูปป้ายใกล้ๆ…':'กำลังอ่านป้าย…');return}
   if(q.st==='error'||!q.read){t.classList.add('bad');t.textContent='อ่านป้ายไม่ได้ กรอกรหัสและราคาเองได้เลย';markField('code',1);markField('price',1);return}
   const r=q.read;const set=(k,v)=>{const el=$('#'+k);if(!el.value&&v!=null&&v!=='')el.value=v};
   if(r.code)$('#code').value=r.code;if(r.price)$('#price').value=r.price;set('color_main',r.color_main);set('color_sub',r.color_sub);
@@ -927,14 +973,14 @@ async function load(){if(loading||!pin)return;loading=true;
 function renderStock(){const q=$('#q').value.trim().toLowerCase();
   const cnt={all:items.length,ready:0,reserved:0,sold:0};for(const it of items)cnt[it.status]=(cnt[it.status]||0)+1;
   $('#stF').innerHTML=[['all','ทั้งหมด'],...Object.entries(ST)].map(([k,v])=>`<button aria-pressed="${stF===k}" data-f="${k}">${v} ${cnt[k]||0}</button>`).join('');
-  $('#sCount').textContent=cnt.ready?`(${cnt.ready})`:'';
+  $('#sCount').textContent=cnt.ready||'';
   const list=lastList=items.filter(it=>(stF==='all'||it.status===stF)&&(!q||[it.code,it.pattern,it.color_main,it.color_sub].join(' ').toLowerCase().includes(q)));
   $('#stEmpty').classList.toggle('hide',list.length>0);$('#stEmpty').textContent=items.length?'ไม่พบผ้าที่ค้นหา':'ยังไม่มีผ้าในคลัง ไปที่แท็บ "ลงผ้าใหม่" เพื่อเริ่ม';
   $('#cards').innerHTML=list.map(it=>`<article class="c${sel.has(it.id)?' sel':''}" data-st="${esc(it.status)}" data-card="${esc(it.id)}">
     <div class="ph"${bgOf[it.id]?` style="background-color:${bgOf[it.id]}"`:''}><span class="ck">${ic('ok')}</span>${(it.extra_paths||[]).length?`<span class="badge">${(it.extra_paths||[]).length+1} รูป</span>`:''}<img loading="lazy" crossorigin="anonymous" data-bg="${esc(it.id)}" src="${esc(IMG(it.sale_path||it.img_path))}" alt="ผ้า ${esc(it.code)}"></div>
     <div class="b"><span class="st">${esc(ST[it.status]||'')}</span><b class="nm">${esc(it.code)}</b>
-    <div class="d">${esc([it.pattern,it.color_main,it.color_sub].filter(Boolean).join(' · ')||'ยังไม่ได้ใส่ลาย')}</div>
-    <div class="pr"><span>${fmt(it.price)}${(it.qty||1)>1?`<small class="qt">/ผืน · ${it.qty} ผืน</small>`:''}</span><button class="go" data-open="${esc(it.id)}" aria-label="รายละเอียด ${esc(it.code)}" title="รายละเอียด">${ic('chev')}</button></div>
+    <div class="d">${esc(it.pattern||'ยังไม่ได้ใส่ลาย')}${it.color_main||it.color_sub?`<br><span class="cl">${esc([it.color_main,it.color_sub].filter(Boolean).join(' กับ '))}</span>`:''}</div>
+    <div class="pr"><span>${fmt(it.price)}${(it.qty||1)>1?`<small class="qt">/ผืน</small><em class="set">ชุด ${it.qty}</em>`:''}</span><button class="go" data-open="${esc(it.id)}" aria-label="รายละเอียด ${esc(it.code)}" title="รายละเอียด">${ic('chev')}</button></div>
     <select data-stid="${esc(it.id)}" aria-label="สถานะ ${esc(it.code)}">${Object.entries(ST).map(([k,v])=>`<option value="${k}"${it.status===k?' selected':''}>${v}</option>`).join('')}</select></div></article>`).join('')}
 $('#q').oninput=renderStock;
 $('#stF').onclick=e=>{const b=e.target.closest('button');if(b){stF=b.dataset.f;renderStock()}};
@@ -1018,7 +1064,7 @@ function fabricColor(img){try{const c=document.createElement('canvas');c.width=1
 $('#cards').addEventListener('load',e=>{const i=e.target;if(i.tagName!=='IMG'||!i.dataset.bg)return;const col=fabricColor(i);if(col){bgOf[i.dataset.bg]=col;i.parentElement.style.backgroundColor=col}},true);
 async function download(url,name){try{const b=await (await fetch(url)).blob();const u=URL.createObjectURL(b);const a=document.createElement('a');a.href=u;a.download=name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),4000)}catch(_){window.open(url,'_blank')}}
 function openDlg(it){if(!it)return;const row=(k,v)=>v&&v!=='ไม่ระบุ'?`<dt>${k}</dt><dd>${esc(v)}</dd>`:'';const pic=IMG(it.sale_path||it.img_path);
-  $('#dlBody').innerHTML=`<div class="row" style="justify-content:space-between;margin-bottom:10px"><h2 style="font-size:24px">${esc(it.code)} · ${fmt(it.price)}${(it.qty||1)>1?` <small class="qt">/ผืน · ${it.qty} ผืน</small>`:''}</h2><button class="dlx" data-x aria-label="ปิด" title="ปิด">${ic('close')}</button></div>
+  $('#dlBody').innerHTML=`<div class="row" style="justify-content:space-between;margin-bottom:10px"><h2 class="dlh">${esc(it.code)}<span>${fmt(it.price)}${(it.qty||1)>1?` ต่อผืน, ชุด ${it.qty} ผืน`:''}</span></h2><button class="dlx" data-x aria-label="ปิด" title="ปิด">${ic('close')}</button></div>
   <div class="gal">${[pic,...(it.extra_paths||[]).map(IMG)].filter(Boolean).map(u=>`<img src="${esc(u)}" alt="">`).join('')}</div>${(it.extra_paths||[]).length?`<p class="note" style="margin:4px 0 0">เลื่อนซ้าย-ขวาดูรูปทั้งหมด ${(it.extra_paths||[]).length+1} รูป</p>`:''}
   <div class="row" style="margin-top:8px"><button data-dl>${ic('down')} ดาวน์โหลดรูปขาย</button></div>
   <dl>${row('สถานะ',ST[it.status])}${row('จำนวน',(it.qty||1)+' ผืน')}${row('ลาย',it.pattern)}${row('สี',[it.color_main,it.color_sub].filter(Boolean).join(' / '))}${row('ชนิดไหม',it.silk)}${row('เทคนิค',it.tech)}${row('สีย้อม',it.dye)}${row('ขนาด',it.size)}${row('เหมาะกับ',(it.suits||[]).join(', '))}${row('ที่มา',it.origin)}${row('ตำหนิ',it.flaw)}</dl>
