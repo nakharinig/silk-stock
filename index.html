@@ -282,13 +282,9 @@ dialog::backdrop{background:#0008}
   <div id="cards" class="cards"></div>
   <div id="stEmpty" class="empty hide">ยังไม่มีผ้าในคลัง</div>
   <div id="selBar" class="selbar hide" role="toolbar" aria-label="เลือกหลายรายการ">
-    <b id="selN">เลือก 0 ผืน</b>
-    <button type="button" id="selAll">เลือกทั้งหมด</button>
-    <label class="selx"><input type="checkbox" id="selEx"> รวมรูปเพิ่มเติม</label>
-    <button type="button" id="selCopy" class="sb"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h8"/></svg> คัดลอก</button>
-    <button type="button" class="pri sb" id="selImg"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="3"/><circle cx="9" cy="10" r="1.6"/><path d="M21 16l-5-5-8 8"/></svg> <span>บันทึกเป็นรูป</span></button>
-    <button type="button" id="selZip" class="sb"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h10l4 4v12H5z"/><path d="M11 4v2M11 8v2M11 12v2"/><rect x="9.5" y="15" width="3" height="3" rx=".8"/></svg> ZIP</button>
-    <button type="button" id="selCancel" class="dlx" aria-label="ยกเลิกการเลือก" title="ยกเลิก"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+    <div class="srow"><b id="selN">เลือก 0 ผืน</b><button type="button" id="selAll">เลือกทั้งหมด</button><span class="sgap"></span><button type="button" id="selCancel" class="dlx" aria-label="ยกเลิกการเลือก" title="ยกเลิก"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+    <div class="srow"><span class="slab">เปลี่ยนสถานะ</span><button type="button" class="bs" data-bs="ready">พร้อมขาย</button><button type="button" class="bs" data-bs="reserved">จองแล้ว</button><button type="button" class="bs" data-bs="sold">ขายแล้ว</button></div>
+    <div class="srow" id="dlRow"><span class="slab">รูป</span><label class="selx"><input type="checkbox" id="selEx"> รวมรูปเพิ่มเติม</label><button type="button" id="selCopy" class="sb"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h8"/></svg> คัดลอก</button><button type="button" class="pri sb" id="selImg"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="3"/><circle cx="9" cy="10" r="1.6"/><path d="M21 16l-5-5-8 8"/></svg> <span>บันทึกเป็นรูป</span></button><button type="button" id="selZip" class="sb"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h10l4 4v12H5z"/><path d="M11 4v2M11 8v2M11 12v2"/><rect x="9.5" y="15" width="3" height="3" rx=".8"/></svg> ZIP</button></div>
     <span id="selSt" class="note"></span>
   </div>
   <dialog id="dlg"><div class="dl" id="dlBody"></div></dialog>
@@ -371,6 +367,12 @@ dialog{border-radius:24px;box-shadow:0 20px 60px rgba(0,0,0,.25);background:#fff
 .selbar{position:fixed;left:50%;bottom:max(14px,env(safe-area-inset-bottom));transform:translateX(-50%);z-index:30;display:flex;flex-wrap:wrap;align-items:center;gap:8px;background:rgba(255,255,255,.94);-webkit-backdrop-filter:blur(20px);backdrop-filter:blur(20px);box-shadow:0 8px 30px rgba(0,0,0,.18);border-radius:24px;padding:10px 12px 10px 18px;width:max-content;max-width:calc(100% - 20px)}
 .selbar #selSt{flex-basis:100%;margin:0}.selbar #selSt:empty{display:none}
 .sb{display:inline-flex;align-items:center;gap:6px}
+.selbar{flex-direction:column;align-items:stretch;gap:8px;padding:12px 14px}
+.srow{display:flex;flex-wrap:wrap;align-items:center;gap:8px}.sgap{flex:1}
+.slab{font-size:13px;color:var(--mut);min-width:6.5em}
+.bs{min-height:38px;padding:4px 14px}.bs::before{content:"";display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:7px;vertical-align:1px;background:var(--ok)}
+.bs[data-bs=reserved]::before{background:var(--warn)}.bs[data-bs=sold]::before{background:var(--mut)}
+@media(max-width:600px){.slab{min-width:0;flex-basis:100%}}
 .selx{display:flex;align-items:center;gap:6px;font-size:14px}.selx input{width:20px;min-height:20px;height:20px}
 .ck{display:none;position:absolute;top:8px;left:8px;z-index:2;width:30px;height:30px;border-radius:50%;background:rgba(255,255,255,.9);border:2px solid #fff;box-shadow:0 1px 5px rgba(0,0,0,.25);place-items:center;color:transparent}
 .ck svg.i{width:18px;height:18px;vertical-align:0;stroke-width:2.6}
@@ -640,7 +642,7 @@ $('#cards').onclick=e=>{if(selMode){const c=e.target.closest('[data-card]');if(c
   if(view==='sm'){const c=e.target.closest('[data-card]');if(c)openDlg(items.find(x=>x.id===c.dataset.card))}};
 /* เลือกหลายรายการเพื่อดาวน์โหลดรูป */
 let selMode=false,lastList=[],prepared=null;const sel=new Set();
-function updSel(){$('#selN').textContent=`เลือก ${sel.size} ผืน`;for(const b of ['#selCopy','#selImg','#selZip'])$(b).disabled=!sel.size;
+function updSel(){$('#selN').textContent=`เลือก ${sel.size} ผืน`;for(const b of ['#selCopy','#selImg','#selZip','.bs[data-bs=ready]','.bs[data-bs=reserved]','.bs[data-bs=sold]'])$(b).disabled=!sel.size;
   prepared=null;copyIdx=0;$('#selImg span').textContent='บันทึกเป็นรูป';$('#selSt').textContent=''}
 function setSelMode(on){selMode=on;if(!on)sel.clear();$('#selBtn').setAttribute('aria-pressed',on);$('#cards').classList.toggle('selmode',on);$('#selBar').classList.toggle('hide',!on);updSel();renderStock()}
 function toggleSel(id){sel.has(id)?sel.delete(id):sel.add(id);const c=document.querySelector(`[data-card="${CSS.escape(id)}"]`);if(c)c.classList.toggle('sel',sel.has(id));updSel()}
@@ -664,6 +666,13 @@ async function collectFiles(){const jobs=selJobs(),out=[];let n=0;
 const stamp=()=>{const d=new Date();return `${d.getFullYear()}${String(d.getMonth()+1).padStart(2,'0')}${String(d.getDate()).padStart(2,'0')}`};
 function saveBlob(blob,name){const u=URL.createObjectURL(blob),a=document.createElement('a');a.href=u;a.download=name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),8000)}
 async function busy(btn,fn){btn.disabled=true;try{await fn()}catch(e){if(!(e&&e.name==='AbortError'))say('ทำไม่สำเร็จ ลองใหม่อีกครั้ง');else say('')}finally{btn.disabled=!sel.size}}
+
+/* เปลี่ยนสถานะทีละหลายผืน */
+for(const b of document.querySelectorAll('.bs'))b.onclick=async()=>{const st=b.dataset.bs,ids=[...sel];if(!ids.length)return;
+  for(const x of document.querySelectorAll('.bs'))x.disabled=true;let ok=0;
+  for(const id of ids){say(`กำลังเปลี่ยนสถานะ ${ok+1}/${ids.length}`);
+    try{await api('status',{id,status:st});const it=items.find(x=>x.id===id);if(it)it.status=st;ok++}catch(_){}}
+  sel.clear();updSel();renderStock();say(ok===ids.length?`เปลี่ยน ${ok} ผืนเป็น "${ST[st]}" แล้ว`:`เปลี่ยนได้ ${ok}/${ids.length} ผืน ที่เหลือลองใหม่อีกครั้ง`)};
 
 /* คัดลอกรูป: คลิปบอร์ดรับได้ครั้งละ 1 รูป กดซ้ำเพื่อคัดลอกรูปถัดไป */
 async function toPng(blob){const bm=await createImageBitmap(blob),c=document.createElement('canvas');c.width=bm.width;c.height=bm.height;c.getContext('2d').drawImage(bm,0,0);return await new Promise(r=>c.toBlob(r,'image/png'))}
