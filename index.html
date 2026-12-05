@@ -11,8 +11,6 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="theme-color" content="#f5f5f7">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Anuphan:wght@500;700&family=Noto+Sans+Thai:wght@400;500;600;700&family=Sarabun:wght@400;600&display=swap">
 <style>
 /* VOICE: a shop counter tool, calm and quick, Thai first
    IDEA: the tag tied on every silk piece, and the stock ledger behind the counter
@@ -475,6 +473,29 @@ header h1 .t2{font:500 14px/1.3 "Noto Sans Thai",sans-serif;color:var(--mut)}
   /* เบลอพื้นหลังทำให้แถบเมนูล่างติดอยู่ในหัวเว็บ จึงใช้พื้นทึบแทนบนโทรศัพท์ */
   header{-webkit-backdrop-filter:none;backdrop-filter:none;background:rgba(255,255,255,.97)}
 }
+
+/* ===== ตัวอักษรและความโค้งตามแนวทาง Apple (HIG) =====
+   ตัวอักษร: SF Pro (อังกฤษ/ตัวเลข) + Thonburi (ไทย) ซึ่งมีในเครื่อง Apple อยู่แล้ว ไม่ต้องโหลด
+   ความโค้ง: การ์ด 18 / หน้าต่าง 16 / ปุ่ม-ช่องกรอก 12 หรือแคปซูล / ของที่ซ้อนในการ์ด = โค้งนอก - ระยะห่าง */
+:root{--sys:-apple-system,BlinkMacSystemFont,"SF Pro Text","SF Pro Display","Thonburi","Sukhumvit Set",system-ui,"Noto Sans Thai",sans-serif;
+  --r-card:18px;--r-modal:16px;--r-field:12px}
+body,button,input,select,textarea,h1,h2,h3,.drop b,.c .t b,.camtop b,header h1 .t2,.dlh span,.tg-h,.tg-l{font-family:var(--sys)}
+body{line-height:1.5}
+h1,h2,h3{letter-spacing:-.015em}
+.drop,.c,.ed,.tgform,#login form{border-radius:var(--r-card)}
+.c{overflow:hidden}
+.cards.sm .c{border-radius:14px}
+input,select,textarea,.tagread,.dl pre,.box{border-radius:var(--r-field)}
+.pics img,.th{border-radius:10px}
+.dl img{border-radius:10px}
+#banner{border-radius:var(--r-modal)}
+dialog{border-radius:var(--r-modal)}
+.selbar{border-radius:20px}
+.logo{border-radius:22.5%}
+@media(max-width:600px){dialog{border-radius:var(--r-modal) var(--r-modal) 0 0}.logo{border-radius:22.5%}}
+@media(min-width:601px){header h1{margin:0 0 14px}}
+/* มุมโค้งต่อเนื่องแบบ iPhone (squircle) สำหรับเบราว์เซอร์ที่รองรับแล้ว */
+@supports (corner-shape:squircle){.drop,.c,.ed,.tgform,dialog,.selbar,input,select,textarea,.tagread,.box{corner-shape:superellipse(1.6)}}
 </style>
 <script>
 {
@@ -550,15 +571,14 @@ function crop34(i,max){const w=i.naturalWidth,h=i.naturalHeight;let sw=w,sh=w/RA
   c.getContext('2d').drawImage(i,(w-sw)/2,(h-sh)/2,sw,sh,0,0,c.width,c.height);return new Promise(r=>c.toBlob(r,'image/jpeg',.88))}
 async function toJpeg(file,max=1600){const u=URL.createObjectURL(file);try{return await crop34(await loadImg(u),max)}finally{URL.revokeObjectURL(u)}}
 async function saleImage(src,code,price,qty){qty=Math.max(1,Number(qty)||1);
-  try{await document.fonts.load('700 60px Anuphan')}catch(e){}
   const i=await loadImg(src);const W=Math.min(1200,i.naturalWidth),H=Math.round(i.naturalHeight*W/i.naturalWidth),B=Math.round(W*.17);
   const c=document.createElement('canvas');c.width=W;c.height=H+B;const g=c.getContext('2d');
   g.drawImage(i,0,0,W,H);g.fillStyle='#8a1c2b';g.fillRect(0,H,W,B);g.fillStyle='#c8961e';g.fillRect(0,H,W,Math.max(3,W*.006));
   const p=W*.045;
-  g.fillStyle='#e9c46a';g.font=`600 ${Math.round(B*.2)}px Anuphan,sans-serif`;g.fillText('บ้านผ้าไหมชนบท',p,H+B*.36);
-  g.fillStyle='#fff';g.font=`700 ${Math.round(B*.36)}px Anuphan,sans-serif`;g.fillText((code||'')+(qty>1?'   ชุด '+qty+' ผืน':''),p,H+B*.8);
-  g.fillStyle='#e9c46a';g.font=`700 ${Math.round(B*.44)}px Anuphan,sans-serif`;g.textAlign='left';const pt=Number(price)>0?'฿'+Number(price).toLocaleString('th-TH'):'';g.fillText(pt,W-p-g.measureText(pt).width-(qty>1?B*.62:0),H+B*.72);
-  if(qty>1&&pt){g.font=`600 ${Math.round(B*.2)}px Anuphan,sans-serif`;const u='/ผืน';g.fillText(u,W-p-B*.6+B*.06,H+B*.72)}
+  g.fillStyle='#e9c46a';g.font=`600 ${Math.round(B*.2)}px -apple-system,"SF Pro Display",Thonburi,system-ui,sans-serif`;g.fillText('บ้านผ้าไหมชนบท',p,H+B*.36);
+  g.fillStyle='#fff';g.font=`700 ${Math.round(B*.36)}px -apple-system,"SF Pro Display",Thonburi,system-ui,sans-serif`;g.fillText((code||'')+(qty>1?'   ชุด '+qty+' ผืน':''),p,H+B*.8);
+  g.fillStyle='#e9c46a';g.font=`700 ${Math.round(B*.44)}px -apple-system,"SF Pro Display",Thonburi,system-ui,sans-serif`;g.textAlign='left';const pt=Number(price)>0?'฿'+Number(price).toLocaleString('th-TH'):'';g.fillText(pt,W-p-g.measureText(pt).width-(qty>1?B*.62:0),H+B*.72);
+  if(qty>1&&pt){g.font=`600 ${Math.round(B*.2)}px -apple-system,"SF Pro Display",Thonburi,system-ui,sans-serif`;const u='/ผืน';g.fillText(u,W-p-B*.6+B*.06,H+B*.72)}
   return await new Promise(r=>c.toBlob(r,'image/jpeg',.88))}
 
 async function makeThumb(src){try{const i=await loadImg(src);const k=Math.min(1,360/Math.max(i.naturalWidth,i.naturalHeight));
