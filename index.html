@@ -37,6 +37,7 @@ header .wrap{padding-top:18px;padding-bottom:0}
 header h1{font-size:clamp(24px,4vw,34px)}
 header h1 span{color:var(--gold)}
 header p{margin:4px 0 12px;color:#f3d9dc;font-size:15px}
+@media(max-width:600px){header p{display:none}header .wrap{padding-top:14px}header h1{margin-bottom:10px}}
 .tabs{display:flex;gap:4px;overflow-x:auto}
 .tabs button{flex:none;border:0;border-radius:10px 10px 0 0;background:transparent;color:#f3d9dc;font-weight:600}
 .tabs button[aria-selected=true]{background:var(--bg);color:var(--red2)}
@@ -198,7 +199,20 @@ header .wrap{position:relative}header h1{padding-right:120px}
 .tools input{flex:1 1 240px;width:auto}
 .cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:14px;margin-top:16px}
 .c{border:1px solid var(--line);border-radius:14px;overflow:hidden;background:var(--card);display:flex;flex-direction:column}
-.c img{width:100%;height:auto;display:block;background:var(--line)}
+.ph{aspect-ratio:3/4;display:grid;place-items:center;background:var(--line);transition:background-color .4s;overflow:hidden}
+.ph img{width:100%;height:100%;object-fit:contain;display:block}
+.views{display:flex;gap:4px;margin-left:auto}
+@media(max-width:600px){.tools .chips button{min-height:36px;padding:4px 12px;font-size:14px}.tools{gap:8px}}
+.views button{min-height:40px;padding:6px 12px;font-size:14px}
+.views button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.cards.sm{grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:8px}
+.cards.sm .c{cursor:pointer;border-radius:10px}
+.cards.sm .c .b{padding:5px 7px;gap:0}
+.cards.sm .c .t{flex-direction:column;align-items:flex-start;gap:0}
+.cards.sm .c .t b{font-size:14px}.cards.sm .c .t span{font-size:13px}
+.cards.sm .c .d,.cards.sm .c select,.cards.sm .c .b>button{display:none}
+.cards.sm .c[data-st=reserved] .t b::after{content:" · จอง";color:var(--warn);font-weight:600}
+.cards.sm .c[data-st=sold] .t b::after{content:" · ขายแล้ว";color:var(--mut);font-weight:600}
 .c .b{padding:10px 12px;display:flex;flex-direction:column;gap:6px;flex:1}
 .c .t{display:flex;justify-content:space-between;gap:8px;align-items:baseline}
 .c .t b{font-family:Anuphan;font-size:18px}
@@ -219,6 +233,7 @@ dialog::backdrop{background:#0008}
   <div class="tools">
     <input id="q" type="search" placeholder="ค้นหารหัส ลาย หรือสี">
     <div id="stF" class="chips"></div>
+    <div class="views" role="group" aria-label="มุมมอง"><button type="button" data-v="lg">ใหญ่</button><button type="button" data-v="sm">ไอคอนเล็ก</button></div>
   </div>
   <div id="cards" class="cards"></div>
   <div id="stEmpty" class="empty hide">ยังไม่มีผ้าในคลัง</div>
@@ -303,6 +318,10 @@ async function saleImage(src,code,price){
   g.fillStyle='#fff';g.font=`700 ${Math.round(B*.36)}px Anuphan,sans-serif`;g.fillText(code||'',p,H+B*.8);
   g.fillStyle='#e9c46a';g.font=`700 ${Math.round(B*.44)}px Anuphan,sans-serif`;g.textAlign='right';g.fillText(Number(price)>0?'฿'+Number(price).toLocaleString('th-TH'):'',W-p,H+B*.72);
   return await new Promise(r=>c.toBlob(r,'image/jpeg',.88))}
+
+async function makeThumb(src){try{const i=await loadImg(src);const k=Math.min(1,360/Math.max(i.naturalWidth,i.naturalHeight));
+  const c=document.createElement('canvas');c.width=Math.round(i.naturalWidth*k);c.height=Math.round(i.naturalHeight*k);c.getContext('2d').drawImage(i,0,0,c.width,c.height);
+  return c.toDataURL('image/jpeg',.72)}catch(_){return null}}
 
 /* queue */
 function addFiles(e){const fs=[...e.target.files];e.target.value='';
@@ -405,7 +424,8 @@ async function runSave(){if(savingNow)return;const job=saving[0];if(!job){render
   try{let image=null,src;
     if(q){const blob=q.blob||await toJpeg(q.file,1400);image=await toB64(blob);src=URL.createObjectURL(blob)}else src=IMG(job.it.img_path);
     const sale=await toB64(await saleImage(src,d.code,d.price));
-    const r=await api('save',{item:d,oldId:job.edit,image,sale});
+    const thumb=await makeThumb(src);
+    const r=await api('save',{item:d,oldId:job.edit,image,sale,thumb});
     if(q)URL.revokeObjectURL(q.url);
     items=items.filter(x=>x.id!==job.edit&&x.id!==r.item.id);items.unshift(r.item);doneCount++;renderStock()}
   catch(err){const msg=err.code==='dup'?'รหัส '+d.code+' มีในคลังแล้ว ตรวจป้ายอีกครั้ง':err.code==='pin'?'PIN หมดอายุ ใส่ PIN ใหม่แล้วกดบันทึกอีกครั้ง':'อัปโหลดไม่สำเร็จ ตรวจอินเทอร์เน็ตแล้วกดบันทึกอีกครั้ง';
@@ -425,8 +445,8 @@ function renderStock(){const q=$('#q').value.trim().toLowerCase();
   $('#sCount').textContent=cnt.ready?`(${cnt.ready})`:'';
   const list=items.filter(it=>(stF==='all'||it.status===stF)&&(!q||[it.code,it.pattern,it.color_main,it.color_sub].join(' ').toLowerCase().includes(q)));
   $('#stEmpty').classList.toggle('hide',list.length>0);$('#stEmpty').textContent=items.length?'ไม่พบผ้าที่ค้นหา':'ยังไม่มีผ้าในคลัง ไปที่แท็บ "ลงผ้าใหม่" เพื่อเริ่ม';
-  $('#cards').innerHTML=list.map(it=>`<article class="c" data-st="${esc(it.status)}">
-    <img loading="lazy" src="${esc(IMG(it.sale_path||it.img_path))}" alt="ผ้า ${esc(it.code)}">
+  $('#cards').innerHTML=list.map(it=>`<article class="c" data-st="${esc(it.status)}" data-card="${esc(it.id)}">
+    <div class="ph"${bgOf[it.id]?` style="background-color:${bgOf[it.id]}"`:''}><img loading="lazy" crossorigin="anonymous" data-bg="${esc(it.id)}" src="${esc(IMG(it.sale_path||it.img_path))}" alt="ผ้า ${esc(it.code)}"></div>
     <div class="b"><div class="t"><b>${esc(it.code)}</b><span>${fmt(it.price)}</span></div>
     <div class="d">${esc([it.pattern,it.color_main,it.color_sub].filter(Boolean).join(' · ')||'ยังไม่ได้ใส่ลาย')}</div>
     <select data-stid="${esc(it.id)}" aria-label="สถานะ ${esc(it.code)}">${Object.entries(ST).map(([k,v])=>`<option value="${k}"${it.status===k?' selected':''}>${v}</option>`).join('')}</select>
@@ -436,7 +456,20 @@ $('#stF').onclick=e=>{const b=e.target.closest('button');if(b){stF=b.dataset.f;r
 $('#cards').onchange=async e=>{const s=e.target.closest('select');if(!s)return;s.disabled=true;
   try{await api('status',{id:s.dataset.stid,status:s.value});const it=items.find(x=>x.id===s.dataset.stid);if(it)it.status=s.value;renderStock()}
   catch(err){banner('เปลี่ยนสถานะไม่สำเร็จ',3000);renderStock()}};
-$('#cards').onclick=e=>{const b=e.target.closest('[data-open]');if(b)openDlg(items.find(x=>x.id===b.dataset.open))};
+$('#cards').onclick=e=>{const b=e.target.closest('[data-open]');if(b)return openDlg(items.find(x=>x.id===b.dataset.open));
+  if(view==='sm'){const c=e.target.closest('[data-card]');if(c)openDlg(items.find(x=>x.id===c.dataset.card))}};
+/* มุมมอง ใหญ่ / ไอคอนเล็ก */
+let view='lg';try{view=localStorage.getItem('silkView')||'lg'}catch(e){}
+function applyView(){$('#cards').classList.toggle('sm',view==='sm');for(const b of document.querySelectorAll('.views button'))b.setAttribute('aria-pressed',b.dataset.v===view)}
+document.querySelector('.views').onclick=e=>{const b=e.target.closest('[data-v]');if(!b)return;view=b.dataset.v;try{localStorage.setItem('silkView',view)}catch(_){}applyView()};
+applyView();
+/* สีพื้นหลังกรอบรูป = สีเฉลี่ยของผ้า (ไม่นับแถบราคาด้านล่าง) */
+const bgOf={};
+function fabricColor(img){try{const c=document.createElement('canvas');c.width=16;c.height=16;const g=c.getContext('2d');
+  const h=img.naturalHeight*0.8;g.drawImage(img,0,0,img.naturalWidth,h,0,0,16,16);const d=g.getImageData(0,0,16,16).data;let r=0,gg=0,b=0;
+  for(let i=0;i<d.length;i+=4){r+=d[i];gg+=d[i+1];b+=d[i+2]}const n=d.length/4;
+  const m=x=>Math.round(x/n*0.82+20);return `rgb(${m(r)},${m(gg)},${m(b)})`}catch(_){return ''}}
+$('#cards').addEventListener('load',e=>{const i=e.target;if(i.tagName!=='IMG'||!i.dataset.bg)return;const col=fabricColor(i);if(col){bgOf[i.dataset.bg]=col;i.parentElement.style.backgroundColor=col}},true);
 async function download(url,name){try{const b=await (await fetch(url)).blob();const u=URL.createObjectURL(b);const a=document.createElement('a');a.href=u;a.download=name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),4000)}catch(_){window.open(url,'_blank')}}
 function openDlg(it){if(!it)return;const row=(k,v)=>v&&v!=='ไม่ระบุ'?`<dt>${k}</dt><dd>${esc(v)}</dd>`:'';const pic=IMG(it.sale_path||it.img_path);
   $('#dlBody').innerHTML=`<div class="row" style="justify-content:space-between;margin-bottom:10px"><h2 style="font-size:24px">${esc(it.code)} · ${fmt(it.price)}</h2><button data-x>ปิด</button></div>
