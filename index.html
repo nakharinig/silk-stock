@@ -59,6 +59,7 @@ header p{margin:4px 0 12px;color:#f3d9dc;font-size:15px}
       <button role="tab" data-tab="new" aria-selected="true">ลงผ้าใหม่ <b id="qCount"></b></button>
       <button role="tab" data-tab="stock" aria-selected="false">คลังผ้า <b id="sCount"></b></button>
       <button role="tab" data-tab="pat" aria-selected="false">รายชื่อลาย</button>
+      <button role="tab" data-tab="tag" aria-selected="false">พิมพ์ป้าย</button>
     </nav>
   </div>
 </header>
@@ -144,7 +145,21 @@ header .wrap{position:relative}header h1{padding-right:120px}
 .pics img{width:100%;border-radius:12px;display:block;background:var(--card)}
 .pics .lab{font-size:13px;color:var(--mut);margin:10px 0 4px}
 .tagread{margin-top:10px;padding:10px 12px;border-radius:10px;border:1px solid var(--line);font-size:15px}
-.tagread.ok{border-color:var(--ok)}.tagread.bad{border-color:var(--warn)}
+.tagread.ok{border-color:var(--ok)}
+/* ป้ายรหัส */
+.tgform{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px;align-items:end;background:#fff;border-radius:18px;padding:18px;box-shadow:var(--sh);margin:14px 0}
+.tagsheet{display:flex;flex-wrap:wrap;gap:14px;margin-top:12px}
+.tg{display:flex;flex-direction:column;gap:6px;width:60mm}
+.tg-c{width:60mm;height:45mm;box-sizing:border-box;border:.3mm dashed #c8c8c8;background:#fff;padding:2.5mm 3.5mm;display:flex;flex-direction:column;justify-content:space-between;overflow:hidden}
+.tg-h{display:flex;align-items:center;gap:1.5mm;font:600 3mm/1 "Noto Sans Thai",sans-serif;color:#b0203a}.tg-h img{width:4.5mm;height:4.5mm;border-radius:1mm}
+.tg-code{font-family:Arial,Helvetica,sans-serif;font-weight:900;line-height:1;letter-spacing:.8mm;color:#000;text-align:center;white-space:nowrap}
+.tg-p{display:flex;align-items:baseline;justify-content:center;gap:2mm}.tg-l{font:3mm "Noto Sans Thai",sans-serif;color:#b5b5b5}
+.tg-p b{font:900 9mm/1 Arial,Helvetica,sans-serif;color:#000;letter-spacing:.4mm}.tg-p b.blank{display:inline-block;width:30mm;height:8mm;border-bottom:.4mm solid #c0c0c0}
+.tg-in{width:100%;box-sizing:border-box}
+@media print{@page{size:A4;margin:8mm}body{background:#fff}body *{visibility:hidden}#tagSheet,#tagSheet .tg-c,#tagSheet .tg-c *{visibility:visible}
+  #tagSheet{position:absolute;left:0;top:0;gap:0;margin:0}.tg{width:auto;gap:0}.tg-in{display:none}.tg-c{break-inside:avoid;-webkit-print-color-adjust:exact;print-color-adjust:exact}}
+
+.tagread.bad{border-color:var(--warn)}
 .chk{border-color:#ff9500!important;box-shadow:0 0 0 3px rgba(255,149,0,.2)!important}.fwarn{display:block;color:#c46a00;font-size:13px;margin-top:4px}.tagread .rw{margin:6px 0 0;padding-left:18px;font-size:14px;color:#6e6e73}.tagread .mut{color:#6e6e73;font-size:14px}.altb{margin-top:8px;padding:6px 12px;border-radius:980px;border:1px solid #ff9500;background:#fff;color:#c46a00;font:inherit;font-size:14px;cursor:pointer}
 .grid2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
 .f{display:flex;flex-direction:column;gap:4px;margin-bottom:12px}
@@ -318,6 +333,20 @@ dialog::backdrop{background:#0008}
   </form>
   <div id="patSt" class="status"></div>
 </section>
+
+<section id="t-tag" class="sec hide">
+  <h2 style="font-size:24px">พิมพ์ป้ายรหัส</h2>
+  <p class="note">ป้ายแบบนี้ระบบอ่านได้แม่นที่สุด พิมพ์ลง A4 (หน้าละ 18 ป้าย ขนาด 6×4.5 ซม.) ตัดตามเส้นประ ติดบนผ้า แล้วตอนลงผ้าใช้ "ถ่ายคู่" ถ่ายป้ายให้เต็มกรอบ</p>
+  <div class="tgform">
+    <label class="f"><span>รหัสเริ่ม</span><input id="tgStart" placeholder="A0001" autocapitalize="characters"></label>
+    <label class="f"><span>จำนวนป้าย</span><input id="tgN" type="number" min="1" max="60" value="18"></label>
+    <label class="f"><span>ราคา (เว้นว่าง = เขียนเอง)</span><input id="tgPrice" inputmode="numeric" placeholder="เช่น 2500"></label>
+    <div class="row"><button type="button" id="tgMake">สร้างป้าย</button><button type="button" class="pri" id="tgPrint">พิมพ์</button></div>
+  </div>
+  <p id="tgSt" class="note"></p>
+  <p class="note">ใส่ราคาให้แต่ละป้ายได้ในช่องใต้ป้าย ป้ายที่พิมพ์ราคาไว้จะอ่านได้แม่นกว่าเขียนมือมาก ถ้าต้องเขียนเอง ใช้ปากกาเมจิกสีดำ เขียนตัวเลขแยกกันชัดๆ</p>
+  <div id="tagSheet" class="tagsheet"></div>
+</section>
 </main>
 
 <style>
@@ -444,7 +473,7 @@ $('#logout').onclick=()=>{pin='';try{localStorage.removeItem('silkPin')}catch(_)
 
 /* tabs */
 const show=t=>{for(const b of document.querySelectorAll('.tabs button'))b.setAttribute('aria-selected',b.dataset.tab===t);
-  for(const s of ['new','stock','pat'])$('#t-'+s).classList.toggle('hide',s!==t);if(t==='stock'&&pin)load()};
+  for(const s of ['new','stock','pat','tag'])$('#t-'+s).classList.toggle('hide',s!==t);if(t==='stock'&&pin)load();if(t==='tag')tagInit()};
 for(const b of document.querySelectorAll('.tabs button'))b.onclick=()=>show(b.dataset.tab);
 
 /* suits */
@@ -489,10 +518,10 @@ async function makeThumb(src){try{const i=await loadImg(src);const k=Math.min(1,
 
 /* queue */
 function addFiles(e){const fs=[...e.target.files];e.target.value='';
-  for(const f of fs)queue.push({id:Math.random().toString(36).slice(2),file:f,url:URL.createObjectURL(f),st:AI?'wait':'manual',read:null});
+  for(const f of fs)queue.push({id:Math.random().toString(36).slice(2),file:f,url:URL.createObjectURL(f),st:'wait',read:null});
   renderStrip();if(!cur&&queue.length)openQ(queue[0]);readNext()}
 $('#files').onchange=addFiles;$('#cam').onchange=addFiles;
-function addBlob(blob,tag){const q={id:Math.random().toString(36).slice(2),file:blob,tag:tag||null,url:URL.createObjectURL(blob),st:AI?'wait':'manual',read:null};queue.push(q);renderStrip();readNext();return q}
+function addBlob(blob,tag){const q={id:Math.random().toString(36).slice(2),file:blob,tag:tag||null,url:URL.createObjectURL(blob),st:'wait',read:null};queue.push(q);renderStrip();readNext();return q}
 
 /* กล้องในหน้าเว็บ: เห็นกรอบ 4:3 หรือ 16:9 ตรงกับรูปที่ได้จริง ถ่ายต่อเนื่องได้ */
 const NATIVE_CAM=false;
@@ -542,6 +571,7 @@ function readHint(){const ex=items.map(x=>x.code).filter(c=>/^[A-Z]*\d+$/.test(c
   if(ex.length)h.push('ตัวอย่างรหัสในร้าน '+ex.join(', '));if(pr)h.push(`ราคาส่วนใหญ่อยู่ช่วง ${pr[0]}-${pr[1]} บาท`);return h.join(' · ')}
 const L2D={O:'0',D:'0',Q:'0',I:'1',L:'1',S:'5',B:'8',Z:'2',G:'6'};
 function normCode(c){if(c==null)return null;let s=String(c).toUpperCase().replace(/[\s\-_.#:]/g,'');if(!s)return null;const f=codeFmt();
+  if(f&&s.length===f.l+f.d+1){const r=s.slice(f.l).replace(/^[O0DQ]{2}/,'0');if(r.length===f.d)s=s.slice(0,f.l)+r}
   if(f&&s.length===f.l+f.d){const tail=s.slice(f.l).replace(/[A-Z]/g,ch=>L2D[ch]||ch);if(/^\d+$/.test(tail))s=s.slice(0,f.l)+tail}
   return s}
 function fixRead(r){if(!r||typeof r!=='object')return;const raw=r.code;r.code=normCode(r.code);r.code_alt=normCode(r.code_alt);if(r.code_alt===r.code)r.code_alt=null;
@@ -554,19 +584,90 @@ function codeIssues(code,self){const w=[];if(!code)return ['อ่านรห�
 function priceIssues(p){if(!p)return ['อ่านราคาไม่ได้'];const w=[];const pr=priceRange();
   if(p<50||p>200000||(pr&&(p<pr[0]/3||p>pr[1]*3)))w.push('ราคาต่างจากผืนอื่นมาก');else if(p%10)w.push('ราคาไม่ลงท้ายด้วย 0');return w}
 function readIssues(q){const r=q.read||{};const c=codeIssues(r.code,q),p=priceIssues(r.price);
-  if(r.code&&r.code_sure===false)c.unshift('AI ไม่มั่นใจรหัส');if(r.price&&r.price_sure===false)p.unshift('AI ไม่มั่นใจราคา');return {c,p}}
+  if(r.code&&r.code_sure===false)c.unshift('อ่านได้ไม่ชัด');if(r.price&&r.price_sure===false)p.unshift('อ่านได้ไม่ชัด');return {c,p}}
 function markField(id,on){$('#'+id).classList.toggle('chk',!!on)}
 function liveCheck(){if(!cur)return;const code=$('#code').value.trim().toUpperCase();const w=code?codeIssues(code,cur.q).filter(x=>x!=='รูปแบบรหัสไม่เหมือนผืนอื่นในร้าน'||code.length>=3):[];
   const el=$('#codeWarn');el.textContent=w.join(' · ');el.classList.toggle('hide',!w.length);markField('code',w.length)}
 $('#code').addEventListener('input',liveCheck);$('#price').addEventListener('input',()=>markField('price',false));
 $('#tagread').addEventListener('click',e=>{const b=e.target.closest('[data-alt]');if(!b)return;$('#code').value=b.dataset.alt;liveCheck();$('#price').focus()});
+/* ตัวอ่านป้ายในเครื่อง (OCR: Tesseract) ไม่ใช้ AI ไม่เสียเงิน
+   แยกตัวอักษรทีละตัวด้วยโมเดล LSTM ที่ฝึกมากับภาษาอังกฤษ/ตัวเลข แล้วกรองเอาเฉพาะรหัสและราคา */
+const OCR_JS='https://cdn.jsdelivr.net/npm/tesseract.js@7.0.0/dist/';
+const OCR_CORE='https://cdn.jsdelivr.net/npm/tesseract.js-core@7.0.0';
+const OCR_LANG='https://cdn.jsdelivr.net/npm/@tesseract.js-data/eng@1.0.0/4.0.0_best_int';
+let ocrW=null,ocrLoading=null,ocrReady=false,ocrBroken=false;
+const loadScript=src=>new Promise((ok,no)=>{const s=document.createElement('script');s.src=src;s.onload=ok;s.onerror=no;document.head.appendChild(s)});
+async function getOcr(){if(ocrW)return ocrW;if(ocrBroken)throw new Error('ocr');
+  if(!ocrLoading)ocrLoading=(async()=>{if(!window.Tesseract)await loadScript(OCR_JS+'tesseract.min.js');
+    const w=await Tesseract.createWorker('eng',1,{workerPath:OCR_JS+'worker.min.js',corePath:OCR_CORE,langPath:OCR_LANG});
+    await w.setParameters({tessedit_char_whitelist:'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789,',tessedit_pageseg_mode:'6'});ocrW=w;ocrReady=true;return w})();
+  try{return await ocrLoading}catch(e){ocrLoading=null;ocrBroken=true;throw e}}
+function otsu(hist,n){let sum=0;for(let t=0;t<256;t++)sum+=t*hist[t];let sB=0,wB=0,best=0,th=128;
+  for(let t=0;t<256;t++){wB+=hist[t];if(!wB)continue;const wF=n-wB;if(!wF)break;sB+=t*hist[t];const mB=sB/wB,mF=(sum-sB)/wF,b=wB*wF*(mB-mF)*(mB-mF);if(b>best){best=b;th=t}}return th}
+/* หาป้ายในรูป: ป้ายเป็นกระดาษขาว หาบริเวณสีขาวที่ใหญ่ที่สุด แล้วหามุมเอียงจากรูปทรงของมัน */
+function findTag(img){const W0=img.naturalWidth||img.width,H0=img.naturalHeight||img.height,k=320/Math.max(W0,H0),w=Math.round(W0*k),h=Math.round(H0*k);
+  const c=document.createElement('canvas');c.width=w;c.height=h;const g=c.getContext('2d',{willReadFrequently:true});g.drawImage(img,0,0,w,h);const d=g.getImageData(0,0,w,h).data,n=w*h;
+  const mn=new Uint8Array(n),hist=new Array(256).fill(0);for(let j=0,p=0;j<n;j++,p+=4){const a=Math.min(d[p],d[p+1],d[p+2]),b=Math.max(d[p],d[p+1],d[p+2]);mn[j]=b-a>70?0:a;hist[mn[j]]++}
+  const th=Math.max(70,otsu(hist,n));const lab=new Int32Array(n).fill(-1);let bestA=0,bestId=-1,id=0;const st=[];
+  for(let s0=0;s0<n;s0++){if(mn[s0]<=th||lab[s0]>=0)continue;let a=0;st.push(s0);lab[s0]=id;
+    while(st.length){const q=st.pop();a++;const x=q%w,y=(q/w)|0;for(const nb of [x>0?q-1:-1,x<w-1?q+1:-1,y>0?q-w:-1,y<h-1?q+w:-1])if(nb>=0&&lab[nb]<0&&mn[nb]>th){lab[nb]=id;st.push(nb)}}
+    if(a>bestA){bestA=a;bestId=id}id++}
+  if(bestA<n*.015)return null;
+  let sx=0,sy=0;for(let j=0;j<n;j++)if(lab[j]===bestId){sx+=j%w;sy+=(j/w)|0}const cx=sx/bestA,cy=sy/bestA;
+  let m20=0,m02=0,m11=0;for(let j=0;j<n;j++)if(lab[j]===bestId){const dx=j%w-cx,dy=((j/w)|0)-cy;m20+=dx*dx;m02+=dy*dy;m11+=dx*dy}
+  let ang=.5*Math.atan2(2*m11,m20-m02);if(Math.abs(ang)>Math.PI/4)ang-=Math.sign(ang)*Math.PI/2;
+  const ca=Math.cos(ang),sa=Math.sin(ang),us=[],vs=[];for(let j=0;j<n;j++)if(lab[j]===bestId){const dx=j%w-cx,dy=((j/w)|0)-cy;us.push(dx*ca+dy*sa);vs.push(-dx*sa+dy*ca)}
+  us.sort((a,b)=>a-b);vs.sort((a,b)=>a-b);const q=(arr,f)=>arr[Math.min(arr.length-1,Math.floor(arr.length*f))];
+  const u0=q(us,.01),u1=q(us,.99),v0=q(vs,.01),v1=q(vs,.99);if((u1-u0)<w*.08||(v1-v0)<h*.05)return null;
+  const ux=(u0+u1)/2,vy=(v0+v1)/2;return {cx:(cx+ux*ca-vy*sa)/k,cy:(cy+ux*sa+vy*ca)/k,w:(u1-u0)/k,h:(v1-v0)/k,ang}}
+/* เตรียมภาพ: ตัดเฉพาะป้าย หมุนให้ตรง ขยาย แล้วแปลงเป็นขาวดำ ใช้ค่าสีที่สว่างที่สุดของแต่ละจุด ตัวหนังสือสีดำจะคงอยู่
+   ส่วนตัวหนังสือสีแดง สีเทา และเส้นตัด (ที่ป้ายพิมพ์ไว้ให้คนอ่าน) จะหายไป ระบบจึงเห็นแค่รหัสกับราคา */
+async function ocrPrep(blob,max){const u=URL.createObjectURL(blob);try{const i=await loadImg(u),W0=i.naturalWidth,H0=i.naturalHeight;
+  const t=findTag(i);let c,g;
+  if(t){const k=Math.min(3,900/t.w);c=document.createElement('canvas');c.width=Math.round(t.w*k);c.height=Math.round(t.h*k);g=c.getContext('2d',{willReadFrequently:true});
+    g.fillStyle='#fff';g.fillRect(0,0,c.width,c.height);g.translate(c.width/2,c.height/2);g.rotate(-t.ang);g.scale(k,k);g.drawImage(i,-t.cx,-t.cy);g.setTransform(1,0,0,1,0,0)}
+  else{const k=Math.min(3,max/Math.max(W0,H0));c=document.createElement('canvas');c.width=Math.round(W0*k);c.height=Math.round(H0*k);g=c.getContext('2d',{willReadFrequently:true});g.drawImage(i,0,0,c.width,c.height)}
+  const im=g.getImageData(0,0,c.width,c.height),d=im.data,n=d.length/4,v=new Uint8Array(n),hist=new Array(256).fill(0);
+  for(let p=0,j=0;j<n;p+=4,j++){const m=Math.max(d[p],d[p+1],d[p+2]);v[j]=m;hist[m]++}
+  const th=otsu(hist,n);for(let p=0,j=0;j<n;p+=4,j++){const o=v[j]>th?255:0;d[p]=d[p+1]=d[p+2]=o;d[p+3]=255}
+  g.putImageData(im,0,0);c.found=!!t;return c}finally{URL.revokeObjectURL(u)}}
+function ocrWords(data){const out=[];for(const b of data.blocks||[])for(const pg of b.paragraphs||[])for(const l of pg.lines||[])for(const w of l.words||[]){const t=String(w.text||'').trim();if(t)out.push({t,c:w.confidence||0})}
+  if(!out.length)for(const t of String(data.text||'').split(/\s+/))if(t)out.push({t,c:50});return out}
+function ocrPick(words,only){const f=codeFmt();let code=null,price=null;
+  const cands=words.map(w=>({...w,n:normCode(w.t.replace(/,/g,''))})).filter(w=>w.n&&/^[A-Z]{1,3}\d{2,6}$/.test(w.n));
+  cands.sort((a,b)=>((f&&b.n.length===f.l+f.d)-(f&&a.n.length===f.l+f.d))||b.c-a.c);if(cands.length&&only!==false)code=cands[0];
+  const nums=words.filter(w=>/^[\dOIL,]{2,8}$/.test(w.t)&&/\d/.test(w.t)&&(!code||w!==code&&w.t!==code.t)).map(w=>({...w,v:Number(w.t.replace(/,/g,'').replace(/O/g,'0').replace(/[IL]/g,'1'))})).filter(w=>w.v>=50&&w.v<=500000);
+  nums.sort((a,b)=>(/,/.test(b.t)-/,/.test(a.t))||b.v-a.v);if(nums.length&&only!==true)price=nums[0];
+  return {cc:code&&code.c,pc:price&&price.c,code:code?code.n:null,price:price?price.v:null,code_sure:!!code&&code.c>=60&&(!f||code.n.length===f.l+f.d),price_sure:!!price&&price.c>=80,code_alt:cands[1]&&cands[1].n!==(code&&code.n)?cands[1].n:null,
+    note:code||price?'':'หาป้ายไม่เจอ ลองถ่ายป้ายให้ใกล้และตรงขึ้น',raw:words.map(w=>w.t).join(' ')}}
+function cropCanvas(c,r){const o=document.createElement('canvas');o.width=r.width;o.height=r.height;const g=o.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,o.width,o.height);g.drawImage(c,r.left,r.top,r.width,r.height,0,0,r.width,r.height);return o}
+async function ocrPass(w,c,psm,rect){await w.setParameters({tessedit_pageseg_mode:psm});return ocrWords((await w.recognize(rect?cropCanvas(c,rect):c,{},{blocks:true,text:true})).data)}
+function mergeRead(r,r2){if(!r.code&&r2.code){r.code=r2.code;r.code_sure=r2.code_sure;r.code_alt=r2.code_alt}if(!r.price&&r2.price){r.price=r2.price;r.price_sure=r2.price_sure}if(r.code||r.price)r.note='';r.raw+=' | '+r2.raw;return r}
+async function ocrRead(blob,isTag){const w=await getOcr();const c=await ocrPrep(blob,isTag?1600:2200),W=c.width,H=c.height;let r;
+  if(c.found){/* ป้ายของร้าน: รหัสอยู่กลาง ราคาอยู่ล่าง อ่านทีละบรรทัด */
+    const cw=await ocrPass(w,c,'7',{left:0,top:Math.round(H*.18),width:W,height:Math.round(H*.5)});
+    const pw=await ocrPass(w,c,'7',{left:Math.round(W*.15),top:Math.round(H*.62),width:Math.round(W*.7),height:Math.round(H*.36)});
+    const join=ws=>ws.length>1?[...ws,{t:ws.map(x=>x.t).join(''),c:Math.min(...ws.map(x=>x.c))}]:ws;
+    const cws=cw.map(x=>({...x,t:x.t.replace(/,/g,'')})).filter(x=>/\d/.test(x.t)||/^[A-Z]{1,3}$/.test(x.t)),pws=pw.filter(x=>/^[\d,OIL]+$/.test(x.t)&&/\d/.test(x.t));
+    const rc=ocrPick(join(cws),true),rp=ocrPick(join(pws),false);
+    /* อ่านรหัสซ้ำอีกวิธี ถ้าสองวิธีได้ตรงกันถือว่ามั่นใจ */
+    if(rc.code){const r8=ocrPick(join((await ocrPass(w,c,'8',{left:0,top:Math.round(H*.18),width:W,height:Math.round(H*.5)})).map(x=>({...x,t:x.t.replace(/,/g,'')}))),true);
+      if(r8.code===rc.code)rc.code_sure=true;else if(r8.code){if((r8.cc||0)>(rc.cc||0)){rc.code_alt=rc.code;rc.code=r8.code;rc.cc=r8.cc}else rc.code_alt=r8.code;rc.code_sure=false}}
+    r={cc:rc.cc,pc:rp.pc,code:rc.code,code_sure:rc.code_sure,code_alt:rc.code_alt,price:rp.price,price_sure:rp.price_sure,note:'',raw:cw.map(x=>x.t).join(' ')+' / '+pw.map(x=>x.t).join(' ')}
+    if(!r.code||!r.price)r=mergeRead(r,ocrPick(await ocrPass(w,c,'6')))}
+  else r=ocrPick(await ocrPass(w,c,'6'));
+  if(!r.code||!r.price)r=mergeRead(r,ocrPick(await ocrPass(w,c,'11')));
+  if(!r.code&&!r.price)r.note=isTag?'หาป้ายไม่เจอ ลองถ่ายป้ายให้ใกล้และตรงขึ้น':'รูปนี้ป้ายเล็กไป ใช้ "ถ่ายคู่" ถ่ายป้ายใกล้ๆ จะอ่านได้แม่นกว่า';
+  return r}
 let reading=false;
-async function readNext(){if(reading||!AI)return;const q=queue.find(x=>x.st==='wait');if(!q)return;reading=true;q.st='reading';renderStrip();
+async function readNext(){if(reading)return;const q=queue.find(x=>x.st==='wait');if(!q)return;reading=true;q.st='reading';renderStrip();
   try{q.blob=await toJpeg(q.file,1400);const tag=q.tag?await shrinkJpeg(q.tag,1400):null;
-    q.read=await api('ai',{task:'read',image:await toB64(q.blob),tag:tag?await toB64(tag):null,hint:readHint()});fixRead(q.read);q.st='ready'}
+    let r=null;try{r=await ocrRead(q.tag||q.file,!!q.tag)}catch(e){if(!AI)throw e}
+    if(!r)r=await api('ai',{task:'read',image:await toB64(q.blob),tag:tag?await toB64(tag):null,hint:readHint()});
+    q.read=r;fixRead(q.read);q.st='ready'}
   catch(err){q.st='error'}
   reading=false;renderStrip();if(cur&&cur.q===q)applyRead(q);readNext()}
-function renderStrip(){const lab={wait:'รอ',reading:'กำลังอ่านป้าย',ready:'พร้อม',error:'อ่านไม่ได้',manual:'รอกรอก'};
+function renderStrip(){const lab={wait:'รออ่าน',reading:'กำลังอ่าน',ready:'พร้อม',error:'อ่านไม่ได้',manual:'รอกรอก'};
   $('#strip').innerHTML=queue.map(q=>`<div class="thw"><button class="th${q.err?' bad':''}" data-q="${q.id}" aria-current="${!!(cur&&cur.q===q)}"><img src="${q.url}" alt=""><span>${esc(q.err?'บันทึกไม่ผ่าน':q.read&&q.read.code?((q.st==='ready'&&(readIssues(q).c.length||readIssues(q).p.length))?'⚠ ':'')+q.read.code:lab[q.st])}</span></button><button class="thx" type="button" data-x="${q.id}" aria-label="เอารูปนี้ออก">✕</button>${cur&&cur.q!==q&&exLeft()>0?`<button class="thm" type="button" data-m="${q.id}">รวม</button>`:''}</div>`).join('');
   $('#qCount').textContent=queue.length?`(${queue.length})`:'';renderProg()}
 function renderProg(){const p=$('#prog');const n=saving.length;
@@ -603,7 +704,7 @@ function openQ(q){if(!q)return;cur={q,ex:q.ex||[],keep:[]};
   setTimeout(()=>{const c=$('#code'),p=$('#price');(c.value&&!q.err?p:c).focus()},60)}
 function applyRead(q){const t=$('#tagread');t.className='tagread';markField('code',false);markField('price',false);$('#codeWarn').classList.add('hide');
   if(q.st==='manual'){t.textContent='กรอกรหัสและราคาตามป้ายได้เลย';return}
-  if(q.st==='wait'||q.st==='reading'){t.textContent=q.tag?'AI กำลังอ่านป้าย (ใช้รูปป้ายใกล้ๆ)…':'AI กำลังอ่านป้าย…';return}
+  if(q.st==='wait'||q.st==='reading'){t.textContent=(ocrReady?'':'โหลดตัวอ่านป้ายครั้งแรก (ครั้งต่อไปจะเร็ว) · ')+(q.tag?'กำลังอ่านป้ายจากรูปป้ายใกล้ๆ…':'กำลังอ่านป้าย…');return}
   if(q.st==='error'||!q.read){t.classList.add('bad');t.textContent='อ่านป้ายไม่ได้ กรอกรหัสและราคาเองได้เลย';markField('code',1);markField('price',1);return}
   const r=q.read;const set=(k,v)=>{const el=$('#'+k);if(!el.value&&v!=null&&v!=='')el.value=v};
   if(r.code)$('#code').value=r.code;if(r.price)$('#price').value=r.price;set('color_main',r.color_main);set('color_sub',r.color_sub);
@@ -812,6 +913,24 @@ async function savePats(list){try{await api('patterns',{list});$('#patSt').textC
 $('#pats').onclick=e=>{const b=e.target.closest('button');if(!b)return;const l=pats().slice();l.splice(+b.dataset.i,1);patterns=l;renderPats();savePats(l)};
 $('#patForm').onsubmit=e=>{e.preventDefault();const v=$('#patIn').value.trim();if(!v)return;const l=pats().slice();if(!l.includes(v))l.push(v);patterns=l;$('#patIn').value='';renderPats();savePats(l)};
 renderPats();renderStock();applyAI();
+
+/* พิมพ์ป้ายรหัส: ออกแบบให้ตัวอ่านป้ายอ่านง่าย (ตัวดำหนา พื้นขาว ตัวหนังสือประกอบเป็นสีเทา/แดงซึ่งระบบจะมองข้าม) */
+let tagList=[];
+function tagInit(){if(!$('#tgStart').value)$('#tgStart').value=suggestCode()||'A0001';if(!tagList.length)makeTags()}
+function makeTags(){const n=Math.max(1,Math.min(60,parseInt($('#tgN').value)||18));const p=Number(String($('#tgPrice').value).replace(/[^\d]/g,''))||0;
+  const t=takenCodes();let c=$('#tgStart').value.trim().toUpperCase();tagList=[];let guard=0;
+  while(tagList.length<n&&c&&guard++<5000){if(!t.has(c))tagList.push({code:c,price:p});c=nextCode(c)}
+  if(!tagList.length){$('#tgSt').textContent='รหัสเริ่มต้องลงท้ายด้วยตัวเลข เช่น A0001';renderTags();return}
+  const skip=guard-tagList.length;$('#tgSt').textContent=`สร้าง ${tagList.length} ป้าย${skip>0?` (ข้ามรหัสที่มีในคลังแล้ว ${skip} รหัส)`:''}`;renderTags()}
+function tagCard(x){const fs=Math.min(13,50/(x.code.length*.74)).toFixed(1);
+  return `<div class="tg-c"><div class="tg-h"><img src="apple-touch-icon.png" alt="">บ้านผ้าไหมชนบท</div><div class="tg-code" style="font-size:${fs}mm">${esc(x.code)}</div>
+  <div class="tg-p"><span class="tg-l">ราคา</span>${x.price?`<b>${x.price.toLocaleString('en-US')}</b>`:'<b class="blank"></b>'}<span class="tg-l">บาท</span></div></div>`}
+function tagHtml(x,i){return `<div class="tg">${tagCard(x)}<input class="tg-in" data-i="${i}" inputmode="numeric" placeholder="ราคา" value="${x.price||''}" aria-label="ราคาป้าย ${esc(x.code)}"></div>`}
+function renderTags(){$('#tagSheet').innerHTML=tagList.map(tagHtml).join('')}
+$('#tgMake').onclick=makeTags;
+$('#tgPrint').onclick=()=>{if(!tagList.length)makeTags();window.print()};
+$('#tagSheet').addEventListener('change',e=>{const el=e.target.closest('.tg-in');if(!el)return;const x=tagList[+el.dataset.i];if(!x)return;x.price=Number(el.value.replace(/[^\d]/g,''))||0;
+  el.closest('.tg').querySelector('.tg-c').outerHTML=tagCard(x)});
 
 /* boot */
 (async()=>{if(!pin){showLogin();return}
