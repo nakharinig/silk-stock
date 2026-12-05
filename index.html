@@ -83,7 +83,7 @@ header .wrap{position:relative}header h1{padding-right:120px}
 .camlast img{width:100%;height:100%;object-fit:cover;display:block}
 </style>
 <div id="camv" class="hide" role="dialog" aria-label="กล้องถ่ายรูปผ้า">
-  <div class="camtop"><b id="camCount">ถ่ายแล้ว 0 รูป</b><button type="button" id="camClose">เสร็จ ไปกรอกข้อมูล</button></div>
+  <div class="camtop"><div><b id="camCount">ถ่ายแล้ว 0 รูป</b><div id="camStep" class="camstep"></div></div><button type="button" id="camClose">เสร็จ ไปกรอกข้อมูล</button></div>
   <div class="viewport"><video id="camVideo" playsinline autoplay muted></video><div id="camFlash"></div></div>
   <div class="cambar">
     <div class="ratios"><b>สัดส่วน 3:4</b></div>
@@ -108,7 +108,9 @@ header .wrap{position:relative}header h1{padding-right:120px}
 .drop b{font-family:Anuphan;font-size:19px;color:var(--red2)}
 .drop input{position:absolute;opacity:0;width:1px;height:1px}
 .strip{display:flex;gap:10px;overflow-x:auto;padding:14px 0 6px}
-.drops{display:grid;grid-template-columns:minmax(0,3fr) minmax(0,1fr);gap:10px}
+.drops{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr) minmax(0,1fr);gap:10px}
+.pairnote{margin:10px 2px 0}.lnk{color:var(--red2);font-weight:600;text-decoration:underline;cursor:pointer}
+.camstep{font-size:14px;color:#fff;opacity:.9}
 .drop.cam{border-style:solid}
 .prog{margin-top:12px;font-size:15px;font-weight:600}
 .prog span{color:var(--mut);font-weight:400}
@@ -130,7 +132,7 @@ header .wrap{position:relative}header h1{padding-right:120px}
 .keep{display:flex;gap:8px;align-items:center;font-size:14px;margin:0 0 12px;color:var(--mut)}
 .keep input{width:22px;min-height:22px;height:22px}
 .pchips{margin-top:6px}.pchips button{min-height:34px;padding:4px 10px;font-size:14px}
-@media(max-width:520px){.drops{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}}
+@media(max-width:520px){.drops{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.drops>.drop:first-child{grid-column:1/-1}}
 .ed{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:22px;margin-top:10px}
 .pics img{width:100%;border-radius:12px;display:block;background:var(--card)}
 .pics .lab{font-size:13px;color:var(--mut);margin:10px 0 4px}
@@ -169,8 +171,15 @@ header .wrap{position:relative}header h1{padding-right:120px}
       <b>ถ่ายรูป</b>
       <span class="note">สัดส่วน 3:4</span>
     </button>
+    <button type="button" class="drop cam" id="pairBtn">
+      <span class="ico"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="13" height="17" rx="2.5"/><rect x="12" y="13" width="9" height="7" rx="1.5"/></svg></span>
+      <b>ถ่ายคู่</b>
+      <span class="note">ผ้าเต็มผืน + ป้ายราคา</span>
+    </button>
     <input id="cam" type="file" accept="image/*" capture="environment" class="hide">
+    <input id="pairFiles" type="file" accept="image/jpeg,image/png,image/webp" multiple class="hide">
   </div>
+  <p class="note pairnote">มีรูปคู่ถ่ายไว้แล้ว? <label for="pairFiles" class="lnk">เลือกรูปเป็นคู่จากคลังรูป</label> โดยเลือกเรียงกัน ผ้า, ป้าย, ผ้า, ป้าย…</p>
   <div id="prog" class="prog hide"></div>
   <div id="strip" class="strip"></div>
   <div id="noCur" class="empty">ยังไม่มีผ้ารอลงข้อมูล เลือกรูปด้านบนเพื่อเริ่ม</div>
@@ -437,6 +446,18 @@ renderSuits();
 const loadImg=src=>new Promise((ok,no)=>{const i=new Image();i.crossOrigin='anonymous';i.onload=()=>ok(i);i.onerror=no;i.src=src});
 /* สัดส่วนหลักของร้าน: 3:4 แนวตั้ง (ครอปกลางภาพ) */
 const RATIO=3/4;
+function cropTo(i,ratio,max){const w=i.naturalWidth||i.width,h=i.naturalHeight||i.height;let sw=w,sh=w/ratio;if(sh>h){sh=h;sw=h*ratio}
+  const k=Math.min(1,max/Math.max(sw,sh)),c=document.createElement('canvas');c.width=Math.round(sw*k);c.height=Math.round(sh*k);
+  c.getContext('2d').drawImage(i,(w-sw)/2,(h-sh)/2,sw,sh,0,0,c.width,c.height);return c}
+/* ถ่ายคู่: รูปผ้าเต็มผืนเป็นภาพหลัก + รูปป้ายรหัส/ราคาเป็นกรอบมุมขวาล่าง */
+const TAG_RATIO=4/3;
+function rr(g,x,y,w,h,r){g.beginPath();g.moveTo(x+r,y);g.arcTo(x+w,y,x+w,y+h,r);g.arcTo(x+w,y+h,x,y+h,r);g.arcTo(x,y+h,x,y,r);g.arcTo(x,y,x+w,y,r);g.closePath()}
+async function combinePair(b1,b2){const u1=URL.createObjectURL(b1),u2=URL.createObjectURL(b2);
+  try{const c=cropTo(await loadImg(u1),RATIO,1600),t=cropTo(await loadImg(u2),TAG_RATIO,900),g=c.getContext('2d'),W=c.width,H=c.height;
+    const iw=Math.round(W*.42),ih=Math.round(iw/TAG_RATIO),m=Math.round(W*.035),x=W-iw-m,y=H-ih-m,b=Math.max(4,Math.round(W*.008)),r=Math.round(W*.03);
+    g.save();g.shadowColor='rgba(0,0,0,.35)';g.shadowBlur=W*.025;g.shadowOffsetY=W*.006;g.fillStyle='#fff';rr(g,x-b,y-b,iw+2*b,ih+2*b,r+b);g.fill();g.restore();
+    g.save();rr(g,x,y,iw,ih,r);g.clip();g.drawImage(t,x,y,iw,ih);g.restore();
+    return await new Promise(res=>c.toBlob(res,'image/jpeg',.9))}finally{URL.revokeObjectURL(u1);URL.revokeObjectURL(u2)}}
 function crop34(i,max){const w=i.naturalWidth,h=i.naturalHeight;let sw=w,sh=w/RATIO;if(sh>h){sh=h;sw=h*RATIO}
   const k=Math.min(1,max/sh),c=document.createElement('canvas');c.width=Math.round(sw*k);c.height=Math.round(sh*k);
   c.getContext('2d').drawImage(i,(w-sw)/2,(h-sh)/2,sw,sh,0,0,c.width,c.height);return new Promise(r=>c.toBlob(r,'image/jpeg',.88))}
@@ -468,16 +489,18 @@ const NATIVE_CAM=false;
 let camStream=null,camRatio='16:9',camShots=0;
 try{camRatio=localStorage.getItem('silkRatio2')||'16:9'}catch(e){}
 const tall=()=>innerHeight>innerWidth;
-function ratioVal(){return RATIO}
+let camMode='single',camStep=1,pairFirst=null;
+function ratioVal(){return camMode==='pair'&&camStep===2?TAG_RATIO:RATIO}
+function updStep(){const s=$('#camStep');if(camMode!=='pair'){s.textContent='';return}s.textContent=camStep===1?'รูปที่ 1/2: ถ่ายผ้าเต็มผืน':'รูปที่ 2/2: ถ่ายป้ายรหัสและราคาใกล้ๆ';layoutCam()}
 function layoutCam(){const vp=$('.viewport');const W=vp.clientWidth,H=vp.clientHeight,r=ratioVal();let w=W,h=W/r;if(h>H){h=H;w=H*r}
   const v=$('#camVideo');v.style.width=Math.floor(w)+'px';v.style.height=Math.floor(h)+'px'}
 function renderRatios(){for(const b of document.querySelectorAll('.ratios button'))b.setAttribute('aria-pressed',b.dataset.r===camRatio)}
-async function openCam(){
+async function openCam(mode){camMode=mode==='pair'?'pair':'single';camStep=1;pairFirst=null;
   if(NATIVE_CAM||!(navigator.mediaDevices&&navigator.mediaDevices.getUserMedia)){$('#cam').click();return}
   try{camStream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'},width:{ideal:3840},height:{ideal:2160}},audio:false})}
   catch(e){banner('เปิดกล้องในหน้าเว็บไม่ได้ (อาจยังไม่ได้อนุญาตกล้อง) ใช้กล้องของมือถือแทน',5000);$('#cam').click();return}
   $('#camVideo').srcObject=camStream;$('#camv').classList.remove('hide');camShots=0;$('#camCount').textContent='ถ่ายแล้ว 0 รูป';$('#camLast').innerHTML='';
-  renderRatios();requestAnimationFrame(layoutCam)}
+  renderRatios();requestAnimationFrame(()=>{layoutCam();updStep()})}
 function closeCam(){if(camStream)camStream.getTracks().forEach(t=>t.stop());camStream=null;$('#camv').classList.add('hide');
   if(!cur&&queue.length)openQ(queue[0]);else renderStrip()}
 async function shoot(){const v=$('#camVideo');const vw=v.videoWidth,vh=v.videoHeight;if(!vw)return;
@@ -486,9 +509,16 @@ async function shoot(){const v=$('#camVideo');const vw=v.videoWidth,vh=v.videoHe
   c.getContext('2d').drawImage(v,(vw-sw)/2,(vh-sh)/2,sw,sh,0,0,c.width,c.height);
   const f=$('#camFlash');f.style.transition='none';f.style.opacity='.8';requestAnimationFrame(()=>{f.style.transition='opacity .25s';f.style.opacity='0'});
   const blob=await new Promise(res=>c.toBlob(res,'image/jpeg',.9));if(!blob)return;
+  if(camMode==='pair'&&camStep===1){pairFirst=blob;camStep=2;updStep();const im=new Image();im.src=URL.createObjectURL(blob);im.alt='';$('#camLast').replaceChildren(im);return}
+  if(camMode==='pair'){const b2=blob;camStep=1;updStep();const comb=await combinePair(pairFirst,b2);pairFirst=null;const q=addBlob(comb);camShots++;$('#camCount').textContent=`ถ่ายแล้ว ${camShots} คู่`;const im=new Image();im.src=q.url;im.alt='';$('#camLast').replaceChildren(im);return}
   const q=addBlob(blob);camShots++;$('#camCount').textContent=`ถ่ายแล้ว ${camShots} รูป`;
   const im=new Image();im.src=q.url;im.alt='';$('#camLast').replaceChildren(im)}
-$('#camBtn').onclick=openCam;$('#camClose').onclick=closeCam;$('#shutter').onclick=shoot;
+$('#camBtn').onclick=()=>openCam('single');$('#pairBtn').onclick=()=>openCam('pair');
+$('#pairFiles').onchange=async e=>{const fs=[...e.target.files];e.target.value='';
+  if(fs.length<2){banner('เลือกอย่างน้อย 2 รูป (ผ้า + ป้าย)',4000);return}
+  if(fs.length%2)banner('จำนวนรูปเป็นเลขคี่ รูปสุดท้ายจะไม่ถูกใช้',5000);
+  for(let i=0;i+1<fs.length;i+=2){try{addBlob(await combinePair(fs[i],fs[i+1]))}catch(_){}}
+  if(!cur&&queue.length)openQ(queue[0])};$('#camClose').onclick=closeCam;$('#shutter').onclick=shoot;
 document.querySelector('.ratios').onclick=e=>{const b=e.target.closest('[data-r]');if(!b)return;camRatio=b.dataset.r;try{localStorage.setItem('silkRatio2',camRatio)}catch(_){}renderRatios();layoutCam()};
 addEventListener('resize',()=>{if(camStream)layoutCam()});
 let reading=false;
