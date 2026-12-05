@@ -564,21 +564,23 @@ addEventListener('resize',()=>{if(camStream)layoutCam()});
 async function shrinkJpeg(blob,max){const u=URL.createObjectURL(blob);try{const i=await loadImg(u),w=i.naturalWidth,h=i.naturalHeight,k=Math.min(1,max/Math.max(w,h));
   const c=document.createElement('canvas');c.width=Math.round(w*k);c.height=Math.round(h*k);c.getContext('2d').drawImage(i,0,0,c.width,c.height);
   return await new Promise(r=>c.toBlob(r,'image/jpeg',.9))}finally{URL.revokeObjectURL(u)}}
-function codeFmt(){const m={};let n=0;for(const it of items){const x=/^([A-Z]*)(\d+)$/.exec(it.code||'');if(!x)continue;n++;const k=x[1].length+'|'+x[2].length;(m[k]=m[k]||{c:0,p:new Set()}).c++;m[k].p.add(x[1])}
-  const e=Object.entries(m).sort((a,b)=>b[1].c-a[1].c)[0];if(!e||e[1].c<3||e[1].c<n*.6)return null;const [l,d]=e[0].split('|').map(Number);return {l,d,p:e[1].p}}
+function codeFmt(){const m={};let n=0;for(const it of items){const x=/^([A-Z]*)(-?)(\d+)$/.exec(it.code||'');if(!x)continue;n++;const k=x[1].length+'|'+x[3].length+'|'+x[2];(m[k]=m[k]||{c:0,p:new Set()}).c++;m[k].p.add(x[1])}
+  const e=Object.entries(m).sort((a,b)=>b[1].c-a[1].c)[0];if(!e||e[1].c<3||e[1].c<n*.6)return null;const [l,d,hy]=e[0].split('|');return {l:+l,d:+d,hy,p:e[1].p}}
 function priceRange(){const ps=items.map(x=>+x.price).filter(p=>p>0).sort((a,b)=>a-b);if(ps.length<5)return null;return [ps[Math.floor(ps.length*.1)],ps[Math.min(ps.length-1,Math.floor(ps.length*.9))]]}
-function readHint(){const ex=items.map(x=>x.code).filter(c=>/^[A-Z]*\d+$/.test(c||'')).slice(0,6);const pr=priceRange();const h=[];
+function readHint(){const ex=items.map(x=>x.code).filter(c=>/^[A-Z]*-?\d+$/.test(c||'')).slice(0,6);const pr=priceRange();const h=[];
   if(ex.length)h.push('ตัวอย่างรหัสในร้าน '+ex.join(', '));if(pr)h.push(`ราคาส่วนใหญ่อยู่ช่วง ${pr[0]}-${pr[1]} บาท`);return h.join(' · ')}
 const L2D={O:'0',D:'0',Q:'0',I:'1',L:'1',S:'5',B:'8',Z:'2',G:'6'};
-function normCode(c){if(c==null)return null;let s=String(c).toUpperCase().replace(/[\s\-_.#:]/g,'');if(!s)return null;const f=codeFmt();
+const cleanCode=c=>String(c).toUpperCase().replace(/[\s_.#:]/g,'').replace(/[–—−]/g,'-');
+function normCode(c){if(c==null)return null;const s0=cleanCode(c);if(!s0)return null;const f=codeFmt(),hasHy=s0.includes('-');let s=s0.replace(/-/g,'');
   if(f&&s.length===f.l+f.d+1){const r=s.slice(f.l).replace(/^[O0DQ]{2}/,'0');if(r.length===f.d)s=s.slice(0,f.l)+r}
-  if(f&&s.length===f.l+f.d){const tail=s.slice(f.l).replace(/[A-Z]/g,ch=>L2D[ch]||ch);if(/^\d+$/.test(tail))s=s.slice(0,f.l)+tail}
-  return s}
+  if(f&&s.length===f.l+f.d){const tail=s.slice(f.l).replace(/[A-Z]/g,ch=>L2D[ch]||ch);if(/^\d+$/.test(tail)&&/^[A-Z]*$/.test(s.slice(0,f.l)))return s.slice(0,f.l)+(f.hy||(hasHy?'-':''))+tail}
+  if(hasHy){const m=/^([A-Z]{1,3})-?(\d+)$/.exec(s);if(m)return m[1]+'-'+m[2]}
+  return hasHy?s0:s}
 function fixRead(r){if(!r||typeof r!=='object')return;const raw=r.code;r.code=normCode(r.code);r.code_alt=normCode(r.code_alt);if(r.code_alt===r.code)r.code_alt=null;
-  if(raw&&r.code&&String(raw).toUpperCase().replace(/[\s\-_.#:]/g,'')!==r.code)r.fixed=String(raw);
+  if(raw&&r.code&&cleanCode(raw)!==r.code)r.fixed=String(raw);
   const p=Number(String(r.price??'').replace(/[^\d.]/g,''));r.price=p>0?Math.round(p):null}
 function codeIssues(code,self){const w=[];if(!code)return ['อ่านรหัสไม่ได้'];const f=codeFmt();
-  if(f&&!(code.length===f.l+f.d&&/^[A-Z]*\d+$/.test(code)&&/\d{1,}$/.exec(code)[0].length===f.d))w.push('รูปแบบรหัสไม่เหมือนผืนอื่นในร้าน');
+  if(f&&!new RegExp('^[A-Z]{'+f.l+'}'+f.hy+'\\d{'+f.d+'}$').test(code))w.push('รูปแบบรหัสไม่เหมือนผืนอื่นในร้าน');
   const t=takenCodes();if(cur&&cur.edit)t.delete(cur.edit);if(t.has(code))w.push('รหัสนี้มีในคลังแล้ว');
   else if(queue.some(q=>q!==self&&q.read&&q.read.code===code))w.push('ซ้ำกับรูปอื่นในคิว');return w}
 function priceIssues(p){if(!p)return ['อ่านราคาไม่ได้'];const w=[];const pr=priceRange();
@@ -590,6 +592,115 @@ function liveCheck(){if(!cur)return;const code=$('#code').value.trim().toUpperCa
   const el=$('#codeWarn');el.textContent=w.join(' · ');el.classList.toggle('hide',!w.length);markField('code',w.length)}
 $('#code').addEventListener('input',liveCheck);$('#price').addEventListener('input',()=>markField('price',false));
 $('#tagread').addEventListener('click',e=>{const b=e.target.closest('[data-alt]');if(!b)return;$('#code').value=b.dataset.alt;liveCheck();$('#price').focus()});
+/* ===== ตัวอ่านป้ายของร้าน (โมเดลจำแนกตัวอักษรของร้านเอง ทำงานในเครื่อง ไม่ใช้ AI ไม่ใช้เน็ต) =====
+   1) หาตัวอักษรสีดำที่อยู่บนสติกเกอร์ขาว  2) จัดเรียงเป็นบรรทัด หาทิศของบรรทัด
+   3) ตัดแต่ละบรรทัดออกมา หมุนให้ตรง (ลองทั้งสองด้าน)  4) แยกทีละตัว เทียบกับแม่แบบตัวอักษรจากป้ายจริงของร้าน
+   5) บรรทัดที่เป็น ตัวอักษร-ตัวเลข = รหัส  บรรทัดที่เป็นตัวเลขมีจุลภาค = ราคา */
+const GW=16,GH=24,DIGS='0123456789',LETS='ABCDEFGHJKLMNPRSTUVWXYZ';
+const GLYPHS_RAW='01.42A8AP8B/4P/x8PnweeB54HvgP+A/wD/gP+A/4D/gPeB94Hnwefn4//B/8D/ADwAAA;01.42B8AP8B/4P/x8Png++B74H/gf+B/4D/gP8A/4D/gf+B54HnwefD4//B/4D/AD4AAA;01.41B+AP+B/8P/w8PnweeB54H/gf+A/4D/gP+A/4H3gfeB54Hnwefj4//B/4H/gH4AAA;01.41A8AP8B/4P/x8fHg+eB74H/Af8B/wD/gP+A/4D/gPeA94H3wePj4//B/8D/gH4AAA;01.39AAAHwB/wP/g//Hw8eD54Hvge8B7wH/Af8A/4D/gfeA54HnwePD4//B/4D/gH4AAA;01.43B+AP+B/8P/4+PnweeB94D3gPeA/4D/gP+B/4H3gfeB54Hnw+fn4//B/4D/AH4AAA;12.25AHAA8ADwAfA/8D/wP/A/8AHwAPgA+AD4APAA+ADwAPgA+AD4APgA+AD4APgA+AD4;31.45B+Af+D/8P/58PngeeB54HgA+A/wD/AP+A/4AH/Af8B/wH/gf+D5//j/8P/gP4AAA;31.38AAAHwB/wP/h//Hh88DzwPPA84PwH+Af8B/4APgAfcA/4D3gffD5//j/8H/gH4AAA;31.43B/AP+B/+P/48HnwfeB54HgA+A/4D/AP+A/4AH/Af8B/4H/gffD5//j/8H/gH4AAA;31.44A+Af+D/8P/58PngeeB54HnA+A/wD/AP+A/4AH2Af8A/wD/gffD5//j/8H/gH4AAA;31.43B+Af+D/8f/x8fngeeB54HnA+A/wD/AP8A/4AHvAf8A/wH/gffD5//j/8H/gH4AAA;31.44B+Af8D/8f/x8fngeeB7wHnA+A/wD/AP8A/4APwAf8A/4D/gffD5//j/8H/gP8AAA;41.40AAAAOAB4APgA+AH4A/gH+Af4D3geeD54PHh4eP//////////AHgAeAB4AHgAeAAA;41.66ABgAOAA4AHgA+AD8AewD7APgB6gPgB8EHgA+EH/gf/B/UH/QPgAAAAAQABgAGgAe;41.37AAAAHAA8AHwA/AH8A/wH/A/8D3weeD54fHj8eP/+/////wH/APgA8ADwAPAA8AAA;51.39AAA//D/8P/w//DwAeAB4AH/wf/h//H/+eD4wHwAfAA/wH/gffD5//j/8H/gH4AAA;51.40AAAf/D/+P/4//jwAPAA4AH/wf/h//H/+eB8wHwAPAA/wDvgffD5/+j/4H/gH4AAA;71.33AAD//////////wA+AHwAeAD4APAB8AHgA+ADwAfAB8AHgA+AD4APAA8ADwAAAAAA;72.47HAAeABwAGgAAAAAAAAAAAAAAAAAAAAAAAAAAAABAAPgA+AHwAfAB8APgA+AD4APg;81.56B+AP+D/8P/h8OHgQeAB4GHw4P6g/kD+Yf9h8MPgI+Az4APgA+Ah+OH/uP/wf+APg;91.44B8Af8D/4f/x8fvge8B7wHvAf+B/4P35/f/8//w/+AB74Hng+fHx//D/4H/AHwAAA;91.45A8Af8D/4P/x8fng++B74H/Af+B94P37/f/8//w/+AB74Hvg+eHx//D/4P/APwAAA;91.47A8Af8D/4P/x+fng++B74Hvgf8B/4H3x/f/4//h/+B/7wHvA+8Dz4/H/4f/A/4A/A;91.46B8Af8D/4P/x8Pnge+B74H/gf+B94P3//P/8//w/+AB74Hng+fHx//D/4H/APwAAA;91.46B+Af8D/4f/x8Pvge+B7wH/Af+B/4P3//f/8//w/+AB74Hvg+eHx//D/4P/APwAAA;91.46A4Af8D/4P/x+fng+eB7wH/AfeB94H3x/P/8//w/+A554Hng+fHx//D/4H/AP4AAA;A1.10AAAAAAAAA8ADwAPgB+AH4A/wDnAOcB54HHgf/D/8P/x4HngecA7wD+APAAAAAAAA;A1.08AAAAAAAAA8ADwAPgB+AH4A/wDnAOeB54H/gf/D/8OBx4HnAO8A/wDwAAAAAAAAAA;A1.13AAAAAAAAB4AHgAfAD8AP4A/gHvAc8Bx4HPg/+D/8Pjx4HnAecA/wD+AAAAAAAAAA;01.51B+Af+D/8P/58Pnge+B/4H/gf+B/4H/gf+B/4H/gf+B/4H/gfeB58Pj/8P/wf+Afg;01.51B/Af+D/8f354Hvgf+B/4H/AP8A/wD/AP8A/wD/AP8A/4H3gfeB94Hn/+P/wf+Afg;11.47B+AP4D/gf+D74OPgw+AD4APgA+AD4APgA+AD4APgA+AD4APgA+AH4P///////wAA;11.47B+Af4D/g/+D34OfgB+AH4AfgB+AH4AfgB+AH4AfgB+AH4AfgB+AH4P///////wAA;21.43B/Af+D/8f/58PngeeB4AHgA+AH4A/AH4A/AH4A/AH4A/AH4AfAD//////////wAA;21.43D/Af+D/8f/58PvgeOB4AHgA+AH4AfAD4AfgH4A/AH4A+ADwAfgD//////////wAA;31.42B+Af+D/8f/58PngeAB4AHgA+A/wD+APwA/wAPgAfAB84H/gf/B9//j/+H/wH8AAA;31.42B/Af+D/8f/58PngeAB4AHgA8A/gD8AP4A/gD/gAfAB8AH/gf+B9//j/+H/wP8AAA;41.27AAAAAAD4APgB+AP4A/gHOA84DjgcODw4ODhwOPA4////////ADgAOAA4ADgAAAAA;41.27AAAAAAB4AfgB+AP4A/gHuA84DjgcOBw4ODh4OHB4////////AHwAOAA4ADgAAAAA;51.40AAB//n/+f/58AHgAeAB4AHngf/h//H/+eD4AHwAfAB8AH/gf+D5//n/8P/gP4AAA;51.40AAB//n/+f/58AHgAeAB4AHngf/h//H/+fD4AHwAfAB8AH/gf+D5//n/8P/gP4AAA;61.48B+AP+B/8P/58PngeeAD4APgA+/D3/P/+/n74H/gf+B/4H/gfeB98Pj/+P/wf+Afg;61.48B/Af+D/8Pn54HngAeAD4APAA8/D3/P/+/D74H/gf8A/wD/gf+B94H35+P/4f/Afw;71.47//////////8AHwA+ADwAfAD4APAB8AHgA+ADwAfAB8AHgA+AD4APgA+AD4APAAAA;71.47//////////8AHgAeADwAfAB4APAB8AHgA+AD4AfAB8APwA+AD4APgB+AH4AfgAAA;81.45D/Af/D/+fD54HngfeB94Hnw+P/wf+B/4P/x8Hvgf+A/4D/gf+B98P3/+P/wP8AAA;81.45D/A//D/+fD54H3gfeB94Hnw+P/wf+B/4P/x8Pvgf8A/wD/AP+B/8P3/+P/wP8AAA;91.45B+Af+D/8fvx8Pvge+B/4H/gf+B98P3//P/8f7w+fAB8AHhgeeD5+/D/4H/AP4AAA;91.45D+Af+D/8f/74Hvge+B/wH/Af+B98P3//f/8//x+PAB8AHgAeeD58/D/8P/gP4AAA;A1.03AAAAAAAAAAADwAfgB+AH4A5wDnAecBw4HDg//D/8P/x4HnAO8A7gDwAAAAAAAAAA;A1.03AAAAAAAAAAADwAfgB+AP8A7wDnAccBw4HDg/+D/8f/54HnAO8A7wDwAAAAAAAAAA;B1.12AAAAAAAA//D//P/88B7wHvAe8B7//P/4//zwHvAP8A/wD/Af//7//P/4AAAAAAAA;B1.12AAAAAAAA//D//PD88D7wHvAe8Bz//P/4//zwPvAP8A/wD/AP8H7//v/wAAAAAAAA;C1.10AAAAAAAAB/Af/D/+fB54D/AE8ADwAPAA8ADwAPAA8AZ4D3weP/4f/AfwAAAAAAAA;C1.10AAAAAAAAA+Af/D/+fB54D3AE8ADwAPAA8ADwAPAAcAZ4DzwfP/4P/APgAAAAAAAA;D1.12AAAAAAAA/8D/+P/88H7wHvAP8A/wD/AP8A/wD/AP8B/wHvA+//z/+P/gAAAAAAAA;D1.12AAAAAAAA/8D/8P/88HzwHvAe8A/wD/AP8A/wD/AP8B7wHvB8//z/8P/AAAAAAAAA;E1.22AAAAAP/+//7//vAA8ADwAPAA8AD//P/+//7//PAA8ADwAPAA8AD///////8AAAAA;E1.22AAAAAP/+//7//v/+8ADwAPAA8AD//P/8//z//PAA8ADwAPAA//////////8AAAAA;F1.35AAD///////////gA+AD4APgA+AD4AP/+////////+AD4APgA+AD4APgA+AD4AAAA;F1.35AAD///////////gA+AD4APgA+AD4AP//////////+AD4APgA+AD4APgA+AD4AAAA;G1.05AAAAAAAAB/Af/D/+eB5wDvAA8ADgAOB/4H/wf/AHeAd8Dz//H/wH8AAAAAAAAAAA;G1.05AAAAAAAAB+Af+D/8eB54DvAA8ADwAPB/8H/wf/AHeAd4Hz//H/wH4AAAAAAAAAAA;H1.16AAAAAPAP8A/wD/AP8A/wD/AP///////////wD/AP8A/wD/AP8A/wD/APAAAAAAAA;H1.16AAAAAPAP8A/wD/AP8A/wD/AP8A//////8A/wD/AP8A/wD/AP8A/wD/APAAAAAAAA;J1.49A/8D/wP/A/8AHwAfAB8AHwAfAB8AHwAfAB8AHwAfAB8AH/gf+B/8Pn/+P/wf+A/g;J1.49A/8D/wP/A/8APwAfAB8AHwAfAB8AHwAfAB8AHwAfAB8wH3gf+B/8P3/+f/w//A/w;K1.06AAAAAAAA8B7wPPB48PDx4PPA94D/AP+A+8Dx4PDw8PDwePA88B7wHwAAAAAAAAAA;K1.06AAAAAAAA8B7wPPB48PDx4PPA94D/AP+A/8Dx4PDw8PjwfPA88B7wHwAAAAAAAAAA;L1.32AADwAPAA8ADwAPAA8ADwAPAA8ADwAPAA8ADwAPAA8ADwAPAA+AD///////8AAAAA;L1.32AAD4APgA+AD4APgA+AD4APgA+AD4APgA+AD4APgA+AD4APgA//////////8AAAAA;M0.97AAAAAAAAAAD4H/gf+B/8H/w/7DfsN+535mfmZ+fn5+fjx+PH48fhhwAAAAAAAAAA;M0.97AAAAAAAAAAD4H/gf/B/8P/w//D/sN+537nfmZ+fn48fjx+PH48fhhwAAAAAAAAAA;N1.16AAAAAPgH+Af8B/wH/gfvB/cH94fzh/PH8cfx5/Dn8Pfwf/A/8D/wH/AfAAAAAAAA;N1.16AAAAAPgH+Af8B/wH/gfvB+8H54fnh+PH4efh5+D34Pfgf+A/4D/gH+AfAAAAAAAA;P1.20AAAAAP/w//z//vA+8B/wD/AP8A/wHv/+//z/+PAA8ADwAPAA8ADwAPAAAAAAAAAA;P1.20AAAAAP/4//z//vg/8B/wD/AP8A/wH/h+//z/+PAA8ADwAPAA8ADwAPAAAAAAAAAA;R1.08AAAAAAAA//D//P/+8B7wDvAO8B7wPv/8//D/8PBw8HjwPPA88B7wDwAAAAAAAAAA;R1.08AAAAAAAA//D//P/88B7wHvAe8B7wPP/8//D/8PDw8HjwPPAe8B7wDwAAAAAAAAAA;S1.19AAAAAA/wH/w//ngeeA54AHgAfwA/8B/8Af4APwAPAA/wD/gff/4//A/wAAAAAAAA;S1.19AAAAAA/wP/h//nweeAhwAHgAfwA/4B/+AP4AHwAPAA/wD/gff/4//g/wAAAAAAAA;T1.16AAAAAP///////wPAA8ADwAPAA8ADwAPAA8ADwAPAA8ADwAPAA8ADwAPAAAAAAAAA;T1.16AAAAAP///////wfgA8ADwAPAA8ADwAPAA8ADwAPAA8ADwAPAA8ADwAPAAAAAAAAA;U1.18AAAAAPAP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/4H3w+f/w/+A/gAAAAAAAA;U1.18AAAAAPAH8AfwB/AH8AfwB/AH8AfwB/AH8AfwB/AP8A/wD3gef/4/+A/gAAAAAAAA;V1.06AAAAAAAA8A/wD3AOeB44HDgcPDwcOBw4HngOcA5wB/AH4AfgA8ADwAAAAAAAAAAA;V1.06AAAAAAAA8A/wD3geeB44HDgcPBwcOBw4DnAOcA5wB+AH4AfgA8ADwAAAAAAAAAAA;W0.73AAAAAAAAAAAAAAAA4cfjx2PGY8Zj5nZuNmw2bD58PjwcOBw4AAAAAAAAAAAAAAAA;W0.73AAAAAAAAAAAAAAAA48fjx2PGY8ZzZnZuNmw2bD58HDwcOBw4AAAAAAAAAAAAAAAA;X1.06AAAAAAAAeB54Hjw8HDgeeA/wB+AD4APgB+AP8A54Hng8PDgceB7wDwAAAAAAAAAA;X1.06AAAAAAAAeB44HDw8HDweeA/wB+AD4APgB+AH8A5wHDg8PDgceB7wDwAAAAAAAAAA;Y1.12AAAAAAAA8A94HngePDwcOB54DnAP8AfgB+ADwAPAA8ADwAPAA8ADwAPAAAAAAAAA;Y1.12AAAAAAAA8A94DngePDw8PB54DnAH8AfgA8ADwAPAA8ADwAPAA8ADwAPAAAAAAAAA;Z1.25AAAAAH/+f/5//gA+ADwAeAD4AfAB4APAB4APgB8AHgA8AHwA+AD///////8AAAAA;Z1.25AAAAAH/+f/5//n/+ADwAfAD4AfAD4APgB8APgB8APgA8AHwA//////////8AAAAA;01.51D+Af+D/8f/x8fng++B/4H/Af8A/wD/AP8A/wD/AP8B/4H/gf+D58fn/+P/wf+A/g;12.34ADgAOAB4Afgf+B/4H/gf+AB4AHgAeAB4AHgAeAB4AHgAeAB4AHgAeAB4AHgAeAB4;21.50D/Af/D/+f/5//ngf+A/4D/APAA8AHwA+AHwB+AfwD+AfgD8AfgB//3//////////;31.51D/A/+H/8fv78fvg+8B7wHgA+AHwD+AP4A/wAfgA/AB/wH/Af+B/8P37+f/4/+A/w;41.42APwB/AH8A/wD/Ad8D3wOfBx8HHw4fHh8eHxwfPB8////////AHwAfAB8AHwAfAAA;51.49P/4//j/+P/48ADgAOAB4AH/wf/h//Hx+cB8AHwAPAA8AD/Af+B/8Pv7+f/w/+A/g;61.51B/Af/D/+P358PngAeAB4APgA//j//P/+/D78P/gf8A/wD/gPeB98Pn/+P/wf+Afw;71.42//////////8AHgA8AHgAeADwAeAB4APgA8ADwAfAB4AHgA+ADwAPAA8AHwAfAAAA;81.48B/Af+D/8f358PngecA5wDngePDwf+D/8fn54HvAP8A/wD/AP+B/8P39+f/4f/A/w;91.51D+A/+H/8fvz8Pvge8B7wHvAf8B/4P/x/f/8//x//B78AHgAeeD78fn78f/g/+A/g;A1.08AAAAAAAAA8ADwAfgB+AH4A5wDnAeeBw4HDg8PD/8f/x//Hge8A/wDwAAAAAAAAAA;B1.25AAAAAP/w//z//P/+8B7gHuAe8Dz//P/4//z//uAe4A/gD/Af//7//v/8//gAAAAA;C1.20AAAAAAfwD/g//H4+fB94D/AA8ADwAPAA8ADwAPAPeA98H34+P/wP+AfwAAAAAAAA;D1.21AAAAAP/g//j/+P/88D7wHvAP8A/wD/AP8A/wD/AP8B7wPv/8//j/+P/gAAAAAAAA;E1.35AAD//v/+//7//vAA8ADwAPAA8AD//v/+//7//PAA8ADwAPAA8AD//////////wAA;F1.43///////////wAPAA8ADwAPAA+AD//v/+//z4APAA8ADwAPAA8ADwAPAA8ADwAAAA;G1.14AAAAAAAAB/AP/D/+PB54D3AH8ADgAOB/4H/wf/APcAd4DzwfP/8P9wfgAAAAAAAA;H1.25AAAAAOAH4AfgB+AH4AfgB/AP///////////wD+AH4AfgB+AH4AfgB+AH4AcAAAAA;J1.64AD4APgA+AD4APgA+AD4APgA+AD4APgA+AD4APvg++D74Pvg++D78fv/+f/w/+B/w;K1.15AAAAAAAA4D7gPOB44PDh4OPA54D/AP8A/4D/4PHg8fDg+OB44DzgHuAfAAAAAAAA;L1.468ADwAPAA8ADwAPAA8ADwAPAA8ADwAPAA8ADwAPAA8ADwAPAA+AD//////////wAA;M1.03AAAAAAAAAAD4H/gf+B/8P/w/7D/sf+5/7n/uf+fv5+/n7+PP48/jzwAAAAAAAAAA;N1.23AAAAAPAP+A/4D/wP/g/+D/8P/w/3j/PP88/x7/H/8P/wf/B/8D/wH/Af8B8AAAAA;P1.32AAD/8P/8//7//vg/8B/wH/Af8B/wH//+//7/+PgA8ADwAPAA8ADwAPAA8AAAAAAA;R1.23AAAAAP/4//7//v/+8A/wD/AP8A7//v/4//j//vA+8B7wHvAe8B7wHvAe8A8AAAAA;S1.26AAAAAA/gH/g//Hh8cB7wDvAA/AB/4D/4D/4A/gAfAA/wD/AP/D8//B/4B+AAAAAA;T1.25AAAAAP//////////A8ADwAPAA8ADwAPAA8ADwAPAA8ADwAPAA8ADwAPAA8AAAAAA;U1.31AADwD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/4H/gff/4//B/4B+AAAAAA;V1.17AAAAAPAP8A9wDngeeBw4PDw8PDwcOB54HngOcA5wD/AH4AfgA8ADwAPAAAAAAAAA;W0.80AAAAAAAAAAAAAOGH48djxmPGc85yTjZsNmw+fB54HDgcOBw4AAAAAAAAAAAAAAAA;X1.17AAAAAHgfeB48PD48HngeeA/wB+AH4APgB+AP8A/wHng+fDw8PD54HvgfAAAAAAAA;Y1.17AAAAAPAPeB54Hjw8PDw+fB54D/AP8AfgA+ADwAPAA8ADwAPAA8ADwAPAAAAAAAAA;Z1.35AAD//////////wA/AD4AfAD4AfgB8APgB8APgA+AHwA+AHwA/AD//////////wAA';
+let GLYPHS=null;
+const GK=(()=>{const k=[];let s=0;for(let i=-3;i<=3;i++){const v=Math.exp(-i*i/(2*.64));k.push(v);s+=v}return k.map(v=>v/s)})();
+function bitsFrom(b64){const b=atob(b64),o=new Uint8Array(GW*GH);for(let i=0;i<GW*GH;i++)o[i]=(b.charCodeAt(i>>3)>>(7-(i&7)))&1;return o}
+function bitsTo(g){let s='';for(let i=0;i<GW*GH;i+=8){let v=0;for(let j=0;j<8;j++)v=(v<<1)|(g[i+j]?1:0);s+=String.fromCharCode(v)}return btoa(s)}
+function featB(g){const t=new Float32Array(GW*GH),u=new Float32Array(GW*GH);
+  for(let y=0;y<GH;y++)for(let x=0;x<GW;x++){let a=0;for(let k=-3;k<=3;k++){const xx=x+k;if(xx>=0&&xx<GW)a+=GK[k+3]*g[y*GW+xx]}t[y*GW+x]=a}
+  for(let y=0;y<GH;y++)for(let x=0;x<GW;x++){let a=0;for(let k=-3;k<=3;k++){const yy=y+k;if(yy>=0&&yy<GH)a+=GK[k+3]*t[yy*GW+x]}u[y*GW+x]=a}
+  let m=0;for(const v of u)m+=v;m/=u.length;let n=0;for(let i=0;i<u.length;i++){u[i]-=m;n+=u[i]*u[i]}n=Math.sqrt(n)+1e-9;for(let i=0;i<u.length;i++)u[i]/=n;return u}
+function ownGlyphs(){try{return JSON.parse(localStorage.getItem('silkGlyphs')||'[]')}catch(_){return []}}
+function loadGlyphs(){if(GLYPHS)return GLYPHS;GLYPHS=[];
+  for(const t of [...GLYPHS_RAW.split(';'),...ownGlyphs()])if(t&&t.length>8)GLYPHS.push({ch:t[0],ar:+t.slice(1,5),f:featB(bitsFrom(t.slice(5)))});return GLYPHS}
+/* เรียนรู้จากป้ายที่ผู้ใช้กดบันทึก: เก็บรูปตัวอักษรพร้อมคำตอบที่ถูก ไว้ในเครื่องนี้ ครั้งต่อไปจะอ่านแม่นขึ้น */
+function learnGlyphs(glyphs,text){if(!glyphs||!text)return 0;const chars=String(text).toUpperCase().replace(/[^A-Z0-9]/g,'');if(chars.length!==glyphs.length)return 0;
+  const own=ownGlyphs();glyphs.forEach((g,i)=>own.push(chars[i]+g));
+  const per={};const keep=[];for(let i=own.length-1;i>=0;i--){const c=own[i][0];per[c]=(per[c]||0)+1;if(per[c]<=12)keep.unshift(own[i])}
+  try{localStorage.setItem('silkGlyphs',JSON.stringify(keep))}catch(_){}GLYPHS=null;return glyphs.length}
+function label4(bin,w,h){const lab=new Int32Array(w*h),st=new Int32Array(w*h),comps=[];let id=0;
+  for(let i=0;i<w*h;i++){if(!bin[i]||lab[i])continue;id++;let sp=0;st[sp++]=i;lab[i]=id;let x0=w,y0=h,x1=0,y1=0,A=0;
+    while(sp){const q=st[--sp],x=q%w,y=(q/w)|0;A++;if(x<x0)x0=x;if(x>x1)x1=x;if(y<y0)y0=y;if(y>y1)y1=y;
+      if(x>0&&bin[q-1]&&!lab[q-1]){lab[q-1]=id;st[sp++]=q-1}if(x<w-1&&bin[q+1]&&!lab[q+1]){lab[q+1]=id;st[sp++]=q+1}
+      if(y>0&&bin[q-w]&&!lab[q-w]){lab[q-w]=id;st[sp++]=q-w}if(y<h-1&&bin[q+w]&&!lab[q+w]){lab[q+w]=id;st[sp++]=q+w}}
+    comps.push({id,x0,y0,x1:x1+1,y1:y1+1,A})}
+  return {lab,comps}}
+function maxChan(d,n){const v=new Uint8Array(n);for(let i=0,p=0;i<n;i++,p+=4)v[i]=Math.max(d[p],d[p+1],d[p+2]);return v}
+function tagComps(img){const LONG=900,W0=img.naturalWidth,H0=img.naturalHeight,k=LONG/Math.max(W0,H0),w=Math.round(W0*k),h=Math.round(H0*k);
+  const c=document.createElement('canvas');c.width=w;c.height=h;const g=c.getContext('2d',{willReadFrequently:true});g.drawImage(img,0,0,w,h);
+  const n=w*h,v=maxChan(g.getImageData(0,0,w,h).data,n),I=new Float64Array((w+1)*(h+1));
+  for(let y=0;y<h;y++){let r=0;for(let x=0;x<w;x++){r+=v[y*w+x];I[(y+1)*(w+1)+x+1]=I[y*(w+1)+x+1]+r}}
+  const hv=new Uint32Array(256);for(let i=0;i<n;i++)hv[v[i]]++;let P=255,acc=0;for(let t=255;t>=0;t--){acc+=hv[t];if(acc>=n*.01){P=t;break}}
+  const R=Math.floor(LONG*.04),ink=new Uint8Array(n),inkMax=Math.min(170,P*.72),paperMin=Math.min(160,P*.68);
+  for(let y=0;y<h;y++){const ya=Math.max(0,y-R),yb=Math.min(h,y+R+1);for(let x=0;x<w;x++){const xa=Math.max(0,x-R),xb=Math.min(w,x+R+1);
+    const mean=(I[yb*(w+1)+xb]-I[ya*(w+1)+xb]-I[yb*(w+1)+xa]+I[ya*(w+1)+xa])/((yb-ya)*(xb-xa));const q=v[y*w+x];ink[y*w+x]=q<mean*.72&&q<inkMax?1:0}}
+  const {lab,comps}=label4(ink,w,h),out=[];
+  for(const o of comps){const hh=o.y1-o.y0,ww=o.x1-o.x0,big=Math.max(hh,ww),sm=Math.min(hh,ww);
+    if(big<LONG*.025||big>LONG*.2||sm<LONG*.004||o.A/(hh*ww)<.12)continue;
+    const pad=Math.max(3,Math.floor(big*.25)),ya=Math.max(0,o.y0-pad),yb=Math.min(h,o.y1+pad),xa=Math.max(0,o.x0-pad),xb=Math.min(w,o.x1+pad),hist=new Uint32Array(256);let cnt=0;
+    for(let y=ya;y<yb;y++)for(let x=xa;x<xb;x++){const q=y*w+x;if(!lab[q]){hist[v[q]]++;cnt++}}
+    if(!cnt)continue;let acc=0,med=0;for(let t=0;t<256;t++){acc+=hist[t];if(acc*2>=cnt){med=t;break}}if(med<paperMin)continue;
+    out.push({cx:(o.x0+o.x1)/2/k,cy:(o.y0+o.y1)/2/k,big:big/k})}
+  return out}
+function tagLines(comps,th){const m=comps.length,ct=Math.cos(th),st=Math.sin(th),par=[...Array(m).keys()];const f=x=>{while(par[x]!==x){par[x]=par[par[x]];x=par[x]}return x};
+  for(let i=0;i<m;i++)for(let j=i+1;j<m;j++){const a=comps[i],b=comps[j],s=Math.max(a.big,b.big);if(Math.min(a.big,b.big)<s*.45)continue;
+    const dx=b.cx-a.cx,dy=b.cy-a.cy;if(Math.abs(dx*ct+dy*st)<s*1.7&&Math.abs(-dx*st+dy*ct)<s*.4)par[f(i)]=f(j)}
+  const gr={};comps.forEach((c,i)=>{(gr[f(i)]=gr[f(i)]||[]).push(c)});const out=[];
+  const med=a=>{const b=[...a].sort((x,y)=>x-y);const n=b.length;return n%2?b[(n-1)/2]:(b[n/2-1]+b[n/2])/2};
+  for(const g of Object.values(gr)){if(g.length<2)continue;const cx=g.reduce((s,c)=>s+c.cx,0)/g.length,cy=g.reduce((s,c)=>s+c.cy,0)/g.length;let ang=th;
+    const mb=med(g.map(c=>c.big)),bg=g.filter(c=>c.big>=.7*mb);
+    if(bg.length>=3){const bx=bg.reduce((s,c)=>s+c.cx,0)/bg.length,by=bg.reduce((s,c)=>s+c.cy,0)/bg.length;let sxy=0,sxx=0,syy=0;for(const c of bg){const ex=c.cx-bx,ey=c.cy-by;sxy+=ex*ey;sxx+=ex*ex;syy+=ey*ey}
+      const a2=.5*Math.atan2(2*sxy,sxx-syy);let d=((a2-th+Math.PI/2)%Math.PI+Math.PI)%Math.PI-Math.PI/2;if(Math.abs(d)<.1)ang=th+d}
+    const ca=Math.cos(ang),sa=Math.sin(ang),us=g.map(c=>(c.cx-cx)*ca+(c.cy-cy)*sa),u0=Math.min(...us),u1=Math.max(...us),uc=(u0+u1)/2;
+    out.push({cx:cx+uc*ca,cy:cy+uc*sa,L:u1-u0+mb*3.2,S:mb*2,ang,n:g.length})}
+  return out}
+function cropLine(img,s,flip,outS=240){const a=s.ang+(flip?Math.PI:0),ca=Math.cos(a),sa=Math.sin(a),k=outS/s.S,W=Math.max(8,Math.round(s.L*k)),H=outS;
+  const c=document.createElement('canvas');c.width=W;c.height=H;const g=c.getContext('2d',{willReadFrequently:true});g.fillStyle='#fff';g.fillRect(0,0,W,H);
+  g.setTransform(k*ca,-k*sa,k*sa,k*ca,W/2-k*(s.cx*ca+s.cy*sa),H/2-k*(-s.cx*sa+s.cy*ca));g.drawImage(img,0,0);g.setTransform(1,0,0,1,0,0);
+  return {d:g.getImageData(0,0,W,H).data,W,H}}
+function compMask(o,lab,W){let X0=1e9,X1=-1,Y0=1e9,Y1=-1;for(let y=o.y0;y<o.y1;y++)for(let x=o.x0;x<o.x1;x++)if(o.ids.includes(lab[y*W+x])){if(x<X0)X0=x;if(x>X1)X1=x;if(y<Y0)Y0=y;if(y>Y1)Y1=y}
+  if(X1<0)return {m:new Uint8Array(1),w:1,h:1};const w=X1-X0+1,h=Y1-Y0+1,m=new Uint8Array(w*h);for(let y=0;y<h;y++)for(let x=0;x<w;x++)if(o.ids.includes(lab[(Y0+y)*W+X0+x]))m[y*w+x]=1;return {m,w,h}}
+function glyphBox(m,w,h){const s=Math.max(h/GH,w/GW),nh=Math.max(1,Math.min(GH,Math.round(h/s))),nw=Math.max(1,Math.min(GW,Math.round(w/s))),sy=h/nh,sx=w/nw,g=new Uint8Array(GW*GH),oy=(GH-nh)>>1,ox=(GW-nw)>>1;
+  for(let Y=0;Y<nh;Y++){const y0=Y*sy,y1=(Y+1)*sy;for(let X=0;X<nw;X++){const x0=X*sx,x1=(X+1)*sx;let a=0;
+    for(let iy=Math.floor(y0);iy<Math.min(h,Math.ceil(y1));iy++){const wy=Math.min(y1,iy+1)-Math.max(y0,iy);for(let ix=Math.floor(x0);ix<Math.min(w,Math.ceil(x1));ix++)if(m[iy*w+ix])a+=wy*(Math.min(x1,ix+1)-Math.max(x0,ix))}
+    g[(oy+Y)*GW+ox+X]=a/(sy*sx)>=.5?1:0}}return g}
+function lineChars(cr){const {d,W,H}=cr,n=W*H,v=maxChan(d,n),hist=new Array(256).fill(0);for(let i=0;i<n;i++)hist[v[i]]++;const t=otsu(hist,n),blk=new Uint8Array(n);for(let i=0;i<n;i++)blk[i]=v[i]<=t?1:0;
+  const {lab,comps}=label4(blk,W,H);let cs=comps.filter(o=>o.y0>0&&o.x0>0&&o.y1<H&&o.x1<W&&o.A>H*H*.0008).map(o=>({...o,ids:[o.id]}));if(!cs.length)return {seq:[],lab,W};
+  const hs0=cs.map(o=>o.y1-o.y0).sort((a,b)=>a-b),H0=hs0[Math.floor(hs0.length*.8)];
+  /* รวมชิ้นส่วนที่ซ้อนกันแนวตั้ง (ตัวอักษรที่พิมพ์ขาดเป็นท่อน เช่น 7) */
+  for(let changed=true;changed;){changed=false;cs.sort((a,b)=>a.x0-b.x0);
+    outer:for(let i=0;i<cs.length;i++)for(let j=i+1;j<cs.length;j++){const a=cs[i],b=cs[j],ov=Math.min(a.x1,b.x1)-Math.max(a.x0,b.x0),ha=a.y1-a.y0,hb=b.y1-b.y0,gap=Math.max(a.y0,b.y0)-Math.min(a.y1,b.y1);
+      if((ov>.5*Math.min(a.x1-a.x0,b.x1-b.x0)||(ov>-.15*H0&&Math.max(a.x1,b.x1)-Math.min(a.x0,b.x0)<=.9*H0))&&ha<.85*H0&&hb<.85*H0&&Math.max(a.y1,b.y1)-Math.min(a.y0,b.y0)<=1.2*H0&&gap<.45*H0&&Math.min(a.A,b.A)>H*H*.0008){
+        cs[i]={x0:Math.min(a.x0,b.x0),x1:Math.max(a.x1,b.x1),y0:Math.min(a.y0,b.y0),y1:Math.max(a.y1,b.y1),A:a.A+b.A,ids:[...a.ids,...b.ids]};cs.splice(j,1);changed=true;break outer}}}
+  const hs=cs.map(o=>o.y1-o.y0).sort((a,b)=>a-b),Hc=hs[Math.floor(hs.length*.8)];
+  const med=a=>{const b=[...a].sort((x,y)=>x-y),k=b.length;return k%2?b[(k-1)/2]:(b[k/2-1]+b[k/2])/2};
+  let big=cs.filter(o=>o.y1-o.y0>=.6*Hc);if(!big.length)return {seq:[],lab,W};const base=med(big.map(o=>o.y1)),top=med(big.map(o=>o.y0));
+  /* ตัวเลขที่จุลภาคติดมาด้วย (เช่น 2, ติดกัน): ตัดส่วนที่ยื่นต่ำกว่าเส้นฐานทิ้ง */
+  let cm=false;big=big.filter(o=>o.y1-o.y0<=1.25*Hc&&Math.abs(o.y1-base)<.25*Hc||(Math.abs(o.y0-top)<.2*Hc&&o.y1>base&&o.y1-base<.6*Hc)).map(o=>o.y1>base+.12*Hc?(cm=true,{...o,y1:Math.round(base+.03*Hc)}):o);const small=[];
+  for(const o of cs){if(big.includes(o))continue;const h=o.y1-o.y0,w=o.x1-o.x0,cy=(o.y0+o.y1)/2;
+    if(h<.4*Hc&&w<1.2*Hc&&top-.1*Hc<cy&&cy<base+.35*Hc){if(w>1.4*h&&Math.abs(cy-(top+base)/2)<.25*Hc)small.push({...o,kind:'-'});else if(cy>base-.3*Hc)small.push({...o,kind:','})}}
+  return {seq:[...big.map(o=>({...o,kind:null})),...small].sort((a,b)=>a.x0-b.x0),lab,W,cm}}
+function bestGlyph(f,ar,allowed){let b=[-9,null];for(const t of loadGlyphs()){if(!allowed.includes(t.ch))continue;let s=0;for(let i=0;i<f.length;i++)s+=f[i]*t.f[i];s-=.15*Math.abs(Math.log(ar/t.ar));if(s>b[0])b=[s,t.ch]}return b}
+function readLineChars(lc){const big=lc.seq.filter(o=>!o.kind);if(big.length<2)return [];
+  const gl=big.map(o=>{const {m,w,h}=compMask(o,lc.lab,lc.W),g=glyphBox(m,w,h);return {g,f:featB(g),ar:h/w}});
+  const res=[],ds=gl.map(x=>bestGlyph(x.f,x.ar,DIGS)),mean=a=>a.reduce((s,x)=>s+x,0)/a.length;
+  res.push({kind:'price',txt:ds.map(d=>d[1]).join(''),sc:mean(ds.map(d=>d[0])),min:Math.min(...ds.map(d=>d[0])),glyphs:gl.map(x=>bitsTo(x.g))});
+  if(!lc.seq[0].kind){const l=bestGlyph(gl[0].f,gl[0].ar,LETS),rest=ds.slice(1),hy=lc.seq.slice(0,3).some(o=>o.kind==='-');
+    res.push({kind:'code',txt:l[1]+(hy?'-':'')+rest.map(d=>d[1]).join(''),sc:mean([l[0],...rest.map(d=>d[0])])+(hy?.05:-.1),min:Math.min(l[0],...rest.map(d=>d[0])),glyphs:gl.map(x=>bitsTo(x.g))})}
+  return res}
+function domAngle(comps){const angs=[];for(let i=0;i<comps.length;i++){let best=null;for(let j=0;j<comps.length;j++){if(i===j)continue;const a=comps[i],b=comps[j],d=Math.hypot(a.cx-b.cx,a.cy-b.cy);
+    if(d<Math.max(a.big,b.big)*1.4&&Math.min(a.big,b.big)>.45*Math.max(a.big,b.big)&&(!best||d<best[0]))best=[d,j]}
+    if(best){const b=comps[best[1]];angs.push(((Math.atan2(b.cy-comps[i].cy,b.cx-comps[i].cx)%Math.PI)+Math.PI)%Math.PI)}}
+  if(angs.length<2)return null;const hist=new Array(36).fill(0);for(const t of angs)hist[Math.floor(t/Math.PI*36)%36]++;
+  let bi=0,bv=-1;for(let i=0;i<36;i++){const v=hist[i]+hist[(i+1)%36]+hist[(i+35)%36];if(v>bv){bv=v;bi=i}}const c=(bi+.5)*Math.PI/36;
+  let sx=0,sy=0;for(const t of angs){let d=t-c;d=((d+Math.PI/2)%Math.PI+Math.PI)%Math.PI-Math.PI/2;if(Math.abs(d)<Math.PI/18){sx+=Math.cos(2*t);sy+=Math.sin(2*t)}}return Math.atan2(sy,sx)/2}
+async function tagReadV2(blob){const u=URL.createObjectURL(blob);try{const img=await loadImg(u);const comps=tagComps(img),cands=[];
+  const ths=[Math.PI/2,0];const da=domAngle(comps);if(da!=null&&ths.every(t=>Math.abs(((da-t+Math.PI/2)%Math.PI+Math.PI)%Math.PI-Math.PI/2)>.1))ths.unshift(da);
+  for(const th of ths){for(const s of tagLines(comps,th))for(const flip of [0,1]){const lc=lineChars(cropLine(img,s,flip));const comma=lc.cm||lc.seq.some(o=>o.kind===',');
+      for(const r of readLineChars(lc))cands.push({...r,key:Math.round(s.cx/50)+'_'+Math.round(s.cy/50),comma})}
+    const c0=cands.filter(c=>c.kind==='code'&&c.sc>.85),p0=cands.filter(c=>c.kind==='price'&&c.comma&&c.sc>.85);if(c0.length&&p0.length)break}
+  const code=cands.filter(c=>c.kind==='code').sort((a,b)=>b.sc-a.sc)[0]||null;
+  const price=cands.filter(c=>c.kind==='price'&&(!code||c.key!==code.key)&&(c.comma||c.txt.length>=3)&&c.sc>.75).sort((a,b)=>b.sc-a.sc)[0]||null;
+  const okc=code&&code.sc>.7,cf=codeFmt(),cd=code?code.txt.replace(/^[A-Z]+-?/,'').length:0,fmtOk=!cf||cd===cf.d||(!cf&&cd>=3);
+  return {code:okc?code.txt:null,price:price?Number(price.txt):null,code_sure:!!(okc&&code.min>=.8&&fmtOk&&cd>=2),price_sure:!!(price&&price.min>=.8&&(!price.comma||price.txt.length>=4)),
+    glyphs:{code:okc?code.glyphs:null,price:price?price.glyphs:null},note:'',raw:'v2 '+(code?code.txt+'('+code.min.toFixed(2)+')':'-')+' / '+(price?price.txt+'('+price.min.toFixed(2)+')':'-')}}
+  finally{URL.revokeObjectURL(u)}}
 /* ตัวอ่านป้ายในเครื่อง (OCR: Tesseract) ไม่ใช้ AI ไม่เสียเงิน
    แยกตัวอักษรทีละตัวด้วยโมเดล LSTM ที่ฝึกมากับภาษาอังกฤษ/ตัวเลข แล้วกรองเอาเฉพาะรหัสและราคา */
 const OCR_JS='https://cdn.jsdelivr.net/npm/tesseract.js@7.0.0/dist/';
@@ -600,7 +711,7 @@ const loadScript=src=>new Promise((ok,no)=>{const s=document.createElement('scri
 async function getOcr(){if(ocrW)return ocrW;if(ocrBroken)throw new Error('ocr');
   if(!ocrLoading)ocrLoading=(async()=>{if(!window.Tesseract)await loadScript(OCR_JS+'tesseract.min.js');
     const w=await Tesseract.createWorker('eng',1,{workerPath:OCR_JS+'worker.min.js',corePath:OCR_CORE,langPath:OCR_LANG});
-    await w.setParameters({tessedit_char_whitelist:'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789,',tessedit_pageseg_mode:'6'});ocrW=w;ocrReady=true;return w})();
+    await w.setParameters({tessedit_char_whitelist:'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789,-',tessedit_pageseg_mode:'6'});ocrW=w;ocrReady=true;return w})();
   try{return await ocrLoading}catch(e){ocrLoading=null;ocrBroken=true;throw e}}
 function otsu(hist,n){let sum=0;for(let t=0;t<256;t++)sum+=t*hist[t];let sB=0,wB=0,best=0,th=128;
   for(let t=0;t<256;t++){wB+=hist[t];if(!wB)continue;const wF=n-wB;if(!wF)break;sB+=t*hist[t];const mB=sB/wB,mF=(sum-sB)/wF,b=wB*wF*(mB-mF)*(mB-mF);if(b>best){best=b;th=t}}return th}
@@ -634,11 +745,11 @@ async function ocrPrep(blob,max){const u=URL.createObjectURL(blob);try{const i=a
 function ocrWords(data){const out=[];for(const b of data.blocks||[])for(const pg of b.paragraphs||[])for(const l of pg.lines||[])for(const w of l.words||[]){const t=String(w.text||'').trim();if(t)out.push({t,c:w.confidence||0})}
   if(!out.length)for(const t of String(data.text||'').split(/\s+/))if(t)out.push({t,c:50});return out}
 function ocrPick(words,only){const f=codeFmt();let code=null,price=null;
-  const cands=words.map(w=>({...w,n:normCode(w.t.replace(/,/g,''))})).filter(w=>w.n&&/^[A-Z]{1,3}\d{2,6}$/.test(w.n));
+  const cands=words.map(w=>({...w,n:normCode(w.t.replace(/,/g,''))})).filter(w=>w.n&&/^[A-Z]{1,3}-?\d{2,6}$/.test(w.n));
   cands.sort((a,b)=>((f&&b.n.length===f.l+f.d)-(f&&a.n.length===f.l+f.d))||b.c-a.c);if(cands.length&&only!==false)code=cands[0];
   const nums=words.filter(w=>/^[\dOIL,]{2,8}$/.test(w.t)&&/\d/.test(w.t)&&(!code||w!==code&&w.t!==code.t)).map(w=>({...w,v:Number(w.t.replace(/,/g,'').replace(/O/g,'0').replace(/[IL]/g,'1'))})).filter(w=>w.v>=50&&w.v<=500000);
   nums.sort((a,b)=>(/,/.test(b.t)-/,/.test(a.t))||b.v-a.v);if(nums.length&&only!==true)price=nums[0];
-  return {cc:code&&code.c,pc:price&&price.c,code:code?code.n:null,price:price?price.v:null,code_sure:!!code&&code.c>=60&&(!f||code.n.length===f.l+f.d),price_sure:!!price&&price.c>=80,code_alt:cands[1]&&cands[1].n!==(code&&code.n)?cands[1].n:null,
+  return {cc:code&&code.c,pc:price&&price.c,code:code?code.n:null,price:price?price.v:null,code_sure:!!code&&code.c>=60&&(!f||code.n.replace(/-/g,'').length===f.l+f.d),price_sure:!!price&&price.c>=80,code_alt:cands[1]&&cands[1].n!==(code&&code.n)?cands[1].n:null,
     note:code||price?'':'หาป้ายไม่เจอ ลองถ่ายป้ายให้ใกล้และตรงขึ้น',raw:words.map(w=>w.t).join(' ')}}
 function cropCanvas(c,r){const o=document.createElement('canvas');o.width=r.width;o.height=r.height;const g=o.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,o.width,o.height);g.drawImage(c,r.left,r.top,r.width,r.height,0,0,r.width,r.height);return o}
 async function ocrPass(w,c,psm,rect){await w.setParameters({tessedit_pageseg_mode:psm});return ocrWords((await w.recognize(rect?cropCanvas(c,rect):c,{},{blocks:true,text:true})).data)}
@@ -662,7 +773,12 @@ async function ocrRead(blob,isTag){const w=await getOcr();const c=await ocrPrep(
 let reading=false;
 async function readNext(){if(reading)return;const q=queue.find(x=>x.st==='wait');if(!q)return;reading=true;q.st='reading';renderStrip();
   try{q.blob=await toJpeg(q.file,1400);const tag=q.tag?await shrinkJpeg(q.tag,1400):null;
-    let r=null;try{r=await ocrRead(q.tag||q.file,!!q.tag)}catch(e){if(!AI)throw e}
+    /* 1) โมเดลของร้าน (เร็ว ในเครื่อง)  2) ถ้ายังขาดรหัสหรือราคา ค่อยใช้ Tesseract เติม  3) AI เฉพาะลิงก์ที่มี AI และอ่านไม่ได้เลย */
+    let r=null;try{r=await tagReadV2(q.tag||q.file);if(!r.code&&!r.price)r=null}catch(e){r=null}
+    if(!r||!r.code_sure||!r.price_sure){try{const t=await ocrRead(q.tag||q.file,!!q.tag);
+      if(!r)r=t;else{if(!r.code_sure&&t.code&&(!r.code||t.code_sure)){if(r.code&&r.code!==t.code)t.code_alt=r.code;r.code=t.code;r.code_sure=t.code_sure;r.code_alt=t.code_alt;r.glyphs.code=null}
+        if(!r.price_sure&&t.price&&(!r.price||t.price_sure)){r.price=t.price;r.price_sure=t.price_sure;r.glyphs.price=null}r.raw+=' | '+(t.raw||'')}}
+      catch(e){if(!r&&!AI)throw e}}
     if(!r)r=await api('ai',{task:'read',image:await toB64(q.blob),tag:tag?await toB64(tag):null,hint:readHint()});
     q.read=r;fixRead(q.read);q.st='ready'}
   catch(err){q.st='error'}
@@ -770,6 +886,7 @@ $('#form').onsubmit=e=>{e.preventDefault();const st=$('#saveSt');if(!cur)return;
   const t=takenCodes();if(cur.edit)t.delete(cur.edit);
   if(t.has(d.code)){st.innerHTML='<span class="err">รหัส '+esc(d.code)+' มีในคลังแล้ว ตรวจป้ายอีกครั้ง</span>';$('#code').select();return}
   const job={d,q:cur.q||null,edit:cur.edit||null,it:cur.it||null,ex:cur.ex.slice(),keep:cur.keep.slice()};
+  if(job.q&&job.q.read&&job.q.read.glyphs){learnGlyphs(job.q.read.glyphs.code,d.code);learnGlyphs(job.q.read.glyphs.price,String(d.price))}
   if(job.q){job.q.err=null;job.q.data=null;queue=queue.filter(q=>q!==job.q)}
   if(!job.edit)last=d;saving.push(job);closeCur();if(job.edit)show('stock');runSave()};
 let savingNow=false;
