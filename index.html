@@ -224,10 +224,10 @@ header .wrap{position:relative}header h1{padding-right:120px}
 <style>
 .tools{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
 .tools input{flex:1 1 240px;width:auto}
-.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:14px;margin-top:16px}
+.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:14px;margin-top:16px;align-items:start}
 .c{border:1px solid var(--line);border-radius:14px;overflow:hidden;background:var(--card);display:flex;flex-direction:column}
-.ph{aspect-ratio:1600/1172;position:relative;background:var(--line);transition:background-color .4s;overflow:hidden}
-.ph img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;display:block}
+.ph{background:var(--line);overflow:hidden}
+.ph img{width:100%;height:auto;display:block}
 .views{display:flex;gap:4px;margin-left:auto}
 @media(max-width:600px){.tools .chips button{min-height:36px;padding:4px 12px;font-size:14px}.tools{gap:8px}}
 .views button{min-height:40px;padding:6px 12px;font-size:14px}
@@ -343,7 +343,7 @@ async function saleImage(src,code,price){
   const p=W*.045;
   g.fillStyle='#e9c46a';g.font=`600 ${Math.round(B*.2)}px Anuphan,sans-serif`;g.fillText('บ้านผ้าไหมชนบท',p,H+B*.36);
   g.fillStyle='#fff';g.font=`700 ${Math.round(B*.36)}px Anuphan,sans-serif`;g.fillText(code||'',p,H+B*.8);
-  g.fillStyle='#e9c46a';g.font=`700 ${Math.round(B*.44)}px Anuphan,sans-serif`;g.textAlign='right';g.fillText(Number(price)>0?'฿'+Number(price).toLocaleString('th-TH'):'',W-p,H+B*.72);
+  g.fillStyle='#e9c46a';g.font=`700 ${Math.round(B*.44)}px Anuphan,sans-serif`;g.textAlign='left';const pt=Number(price)>0?'฿'+Number(price).toLocaleString('th-TH'):'';g.fillText(pt,W-p-g.measureText(pt).width,H+B*.72);
   return await new Promise(r=>c.toBlob(r,'image/jpeg',.88))}
 
 async function makeThumb(src){try{const i=await loadImg(src);const k=Math.min(1,360/Math.max(i.naturalWidth,i.naturalHeight));
