@@ -277,9 +277,18 @@ dialog::backdrop{background:#0008}
     <input id="q" type="search" placeholder="ค้นหารหัส ลาย หรือสี">
     <div id="stF" class="chips"></div>
     <div class="views" role="group" aria-label="มุมมอง"><button type="button" data-v="lg" aria-label="รูปใหญ่" title="รูปใหญ่"><svg viewBox="0 0 20 20" width="20" height="20" aria-hidden="true"><rect x="2" y="2" width="7" height="7" rx="1.5"/><rect x="11" y="2" width="7" height="7" rx="1.5"/><rect x="2" y="11" width="7" height="7" rx="1.5"/><rect x="11" y="11" width="7" height="7" rx="1.5"/></svg></button><button type="button" data-v="sm" aria-label="ไอคอนเล็ก" title="ไอคอนเล็ก"><svg viewBox="0 0 20 20" width="20" height="20" aria-hidden="true"><rect x="2" y="2" width="4.4" height="4.4" rx="1"/><rect x="7.8" y="2" width="4.4" height="4.4" rx="1"/><rect x="13.6" y="2" width="4.4" height="4.4" rx="1"/><rect x="2" y="7.8" width="4.4" height="4.4" rx="1"/><rect x="7.8" y="7.8" width="4.4" height="4.4" rx="1"/><rect x="13.6" y="7.8" width="4.4" height="4.4" rx="1"/><rect x="2" y="13.6" width="4.4" height="4.4" rx="1"/><rect x="7.8" y="13.6" width="4.4" height="4.4" rx="1"/><rect x="13.6" y="13.6" width="4.4" height="4.4" rx="1"/></svg></button></div>
+    <button type="button" id="selBtn" class="selbtn" aria-pressed="false" title="เลือกหลายรายการเพื่อดาวน์โหลดรูป"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="4"/><path d="M8.5 12.5l2.5 2.5 4.5-5"/></svg> เลือก</button>
   </div>
   <div id="cards" class="cards"></div>
   <div id="stEmpty" class="empty hide">ยังไม่มีผ้าในคลัง</div>
+  <div id="selBar" class="selbar hide" role="toolbar" aria-label="เลือกหลายรายการ">
+    <b id="selN">เลือก 0 ผืน</b>
+    <button type="button" id="selAll">เลือกทั้งหมด</button>
+    <label class="selx"><input type="checkbox" id="selEx"> รวมรูปเพิ่มเติม</label>
+    <button type="button" class="pri" id="selDl">ดาวน์โหลดรูป</button>
+    <button type="button" id="selCancel" class="dlx" aria-label="ยกเลิกการเลือก" title="ยกเลิก"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+    <span id="selSt" class="note"></span>
+  </div>
   <dialog id="dlg"><div class="dl" id="dlBody"></div></dialog>
 </section>
 
@@ -355,6 +364,16 @@ dialog{border-radius:24px;box-shadow:0 20px 60px rgba(0,0,0,.25);background:#fff
 .badge{background:rgba(255,255,255,.92);color:var(--ink);box-shadow:0 1px 4px rgba(0,0,0,.15)}
 .aiBtn{display:inline-flex;align-items:center;gap:6px}
 .thm,.thm:hover{background:var(--red);border-color:var(--red);color:#fff}
+.selbtn{display:inline-flex;align-items:center;gap:6px;min-height:40px;padding:6px 14px}
+.selbtn[aria-pressed=true]{background:var(--ink);border-color:var(--ink);color:#fff}
+.selbar{position:fixed;left:50%;bottom:max(14px,env(safe-area-inset-bottom));transform:translateX(-50%);z-index:30;display:flex;flex-wrap:wrap;align-items:center;gap:8px;background:rgba(255,255,255,.94);-webkit-backdrop-filter:blur(20px);backdrop-filter:blur(20px);box-shadow:0 8px 30px rgba(0,0,0,.18);border-radius:24px;padding:10px 12px 10px 18px;width:max-content;max-width:calc(100% - 20px)}
+.selbar #selSt{flex-basis:100%;margin:0}.selbar #selSt:empty{display:none}
+.selx{display:flex;align-items:center;gap:6px;font-size:14px}.selx input{width:20px;min-height:20px;height:20px}
+.ck{display:none;position:absolute;top:8px;left:8px;z-index:2;width:30px;height:30px;border-radius:50%;background:rgba(255,255,255,.9);border:2px solid #fff;box-shadow:0 1px 5px rgba(0,0,0,.25);place-items:center;color:transparent}
+.ck svg.i{width:18px;height:18px;vertical-align:0;stroke-width:2.6}
+.cards.selmode .ck{display:grid}.cards.selmode .c{cursor:pointer}.cards.selmode select{display:none}
+.cards.selmode .c.sel{outline:3px solid var(--red2);outline-offset:-3px}.c.sel .ck{background:var(--red2);border-color:var(--red2);color:#fff}
+.cards.selmode{padding-bottom:110px}
 </style>
 <script>
 {
@@ -383,7 +402,7 @@ async function api(action,data={}){
   return j}
 
 const IP={chev:'<path d="M9 6l6 6-6 6"/>',close:'<path d="M6 6l12 12M18 6L6 18"/>',copy:'<rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h8"/>',
-  edit:'<path d="M4 20h4L19 9l-4-4L4 16z"/>',trash:'<path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/>',down:'<path d="M12 4v11M7 10l5 5 5-5M5 20h14"/>'};
+  edit:'<path d="M4 20h4L19 9l-4-4L4 16z"/>',trash:'<path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/>',down:'<path d="M12 4v11M7 10l5 5 5-5M5 20h14"/>',ok:'<path d="M6 12.5l4 4 8-9"/>'};
 const ic=n=>`<svg class="i" viewBox="0 0 24 24" aria-hidden="true">${IP[n]}</svg>`;
 const opts=(el,arr)=>{el.innerHTML=arr.map(v=>`<option>${esc(v)}</option>`).join('')};
 opts($('#silk'),SILK);opts($('#tech'),TECH);opts($('#dye'),DYE);
@@ -600,10 +619,10 @@ function renderStock(){const q=$('#q').value.trim().toLowerCase();
   const cnt={all:items.length,ready:0,reserved:0,sold:0};for(const it of items)cnt[it.status]=(cnt[it.status]||0)+1;
   $('#stF').innerHTML=[['all','ทั้งหมด'],...Object.entries(ST)].map(([k,v])=>`<button aria-pressed="${stF===k}" data-f="${k}">${v} ${cnt[k]||0}</button>`).join('');
   $('#sCount').textContent=cnt.ready?`(${cnt.ready})`:'';
-  const list=items.filter(it=>(stF==='all'||it.status===stF)&&(!q||[it.code,it.pattern,it.color_main,it.color_sub].join(' ').toLowerCase().includes(q)));
+  const list=lastList=items.filter(it=>(stF==='all'||it.status===stF)&&(!q||[it.code,it.pattern,it.color_main,it.color_sub].join(' ').toLowerCase().includes(q)));
   $('#stEmpty').classList.toggle('hide',list.length>0);$('#stEmpty').textContent=items.length?'ไม่พบผ้าที่ค้นหา':'ยังไม่มีผ้าในคลัง ไปที่แท็บ "ลงผ้าใหม่" เพื่อเริ่ม';
-  $('#cards').innerHTML=list.map(it=>`<article class="c" data-st="${esc(it.status)}" data-card="${esc(it.id)}">
-    <div class="ph"${bgOf[it.id]?` style="background-color:${bgOf[it.id]}"`:''}>${(it.extra_paths||[]).length?`<span class="badge">${(it.extra_paths||[]).length+1} รูป</span>`:''}<img loading="lazy" crossorigin="anonymous" data-bg="${esc(it.id)}" src="${esc(IMG(it.sale_path||it.img_path))}" alt="ผ้า ${esc(it.code)}"></div>
+  $('#cards').innerHTML=list.map(it=>`<article class="c${sel.has(it.id)?' sel':''}" data-st="${esc(it.status)}" data-card="${esc(it.id)}">
+    <div class="ph"${bgOf[it.id]?` style="background-color:${bgOf[it.id]}"`:''}><span class="ck">${ic('ok')}</span>${(it.extra_paths||[]).length?`<span class="badge">${(it.extra_paths||[]).length+1} รูป</span>`:''}<img loading="lazy" crossorigin="anonymous" data-bg="${esc(it.id)}" src="${esc(IMG(it.sale_path||it.img_path))}" alt="ผ้า ${esc(it.code)}"></div>
     <div class="b"><span class="st">${esc(ST[it.status]||'')}</span><b class="nm">${esc(it.code)}</b>
     <div class="d">${esc([it.pattern,it.color_main,it.color_sub].filter(Boolean).join(' · ')||'ยังไม่ได้ใส่ลาย')}</div>
     <div class="pr"><span>${fmt(it.price)}</span><button class="go" data-open="${esc(it.id)}" aria-label="รายละเอียด ${esc(it.code)}" title="รายละเอียด">${ic('chev')}</button></div>
@@ -613,8 +632,41 @@ $('#stF').onclick=e=>{const b=e.target.closest('button');if(b){stF=b.dataset.f;r
 $('#cards').onchange=async e=>{const s=e.target.closest('select');if(!s)return;s.disabled=true;
   try{await api('status',{id:s.dataset.stid,status:s.value});const it=items.find(x=>x.id===s.dataset.stid);if(it)it.status=s.value;renderStock()}
   catch(err){banner('เปลี่ยนสถานะไม่สำเร็จ',3000);renderStock()}};
-$('#cards').onclick=e=>{const b=e.target.closest('[data-open]');if(b)return openDlg(items.find(x=>x.id===b.dataset.open));
+$('#cards').onclick=e=>{if(selMode){const c=e.target.closest('[data-card]');if(c){toggleSel(c.dataset.card)}return}
+  const b=e.target.closest('[data-open]');if(b)return openDlg(items.find(x=>x.id===b.dataset.open));
   if(view==='sm'){const c=e.target.closest('[data-card]');if(c)openDlg(items.find(x=>x.id===c.dataset.card))}};
+/* เลือกหลายรายการเพื่อดาวน์โหลดรูป */
+let selMode=false,lastList=[],prepared=null;const sel=new Set();
+function updSel(){$('#selN').textContent=`เลือก ${sel.size} ผืน`;$('#selDl').disabled=!sel.size;prepared=null;$('#selDl').textContent='ดาวน์โหลดรูป';$('#selSt').textContent=''}
+function setSelMode(on){selMode=on;if(!on)sel.clear();$('#selBtn').setAttribute('aria-pressed',on);$('#cards').classList.toggle('selmode',on);$('#selBar').classList.toggle('hide',!on);updSel();renderStock()}
+function toggleSel(id){sel.has(id)?sel.delete(id):sel.add(id);const c=document.querySelector(`[data-card="${CSS.escape(id)}"]`);if(c)c.classList.toggle('sel',sel.has(id));updSel()}
+$('#selBtn').onclick=()=>setSelMode(!selMode);
+$('#selCancel').onclick=()=>setSelMode(false);
+$('#selAll').onclick=()=>{const all=lastList.length&&lastList.every(it=>sel.has(it.id));for(const it of lastList)all?sel.delete(it.id):sel.add(it.id);updSel();renderStock()};
+$('#selEx').onchange=updSel;
+let jszipP=null;
+const loadZip=()=>jszipP||(jszipP=new Promise((ok,no)=>{const s=document.createElement('script');s.src='https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js';s.onload=()=>ok(window.JSZip);s.onerror=no;document.head.append(s)}));
+const mobileShare=fs=>matchMedia('(pointer:coarse)').matches&&navigator.canShare&&navigator.canShare({files:fs});
+async function collectFiles(){const withEx=$('#selEx').checked,list=items.filter(it=>sel.has(it.id)),jobs=[];
+  for(const it of list){const main=it.sale_path||it.img_path;if(main)jobs.push([IMG(main),`${it.code}.jpg`]);
+    if(withEx)(it.extra_paths||[]).forEach((p,i)=>jobs.push([IMG(p),`${it.code}-${i+2}.jpg`]))}
+  const out=[];let n=0;
+  for(const [u,name] of jobs){$('#selSt').textContent=`กำลังโหลดรูป ${++n}/${jobs.length}`;
+    try{const b=await (await fetch(u)).blob();out.push(new File([b],name,{type:'image/jpeg'}))}catch(_){}}
+  return out}
+$('#selDl').onclick=async()=>{const btn=$('#selDl');if(!sel.size)return;
+  if(prepared){try{await navigator.share({files:prepared})}catch(_){}return}
+  btn.disabled=true;
+  try{const fs=await collectFiles();if(!fs.length){$('#selSt').textContent='โหลดรูปไม่ได้ ตรวจอินเทอร์เน็ต';return}
+    if(mobileShare(fs)){prepared=fs;btn.textContent=`บันทึก ${fs.length} รูป`;$('#selSt').textContent='กดปุ่มอีกครั้ง แล้วเลือก "บันทึกรูปภาพ"';return}
+    if(fs.length===1){download(URL.createObjectURL(fs[0]),fs[0].name);$('#selSt').textContent='ดาวน์โหลดแล้ว';return}
+    $('#selSt').textContent='กำลังรวมเป็นไฟล์ ZIP…';const Z=await loadZip(),z=new Z();for(const f of fs)z.file(f.name,f);
+    const blob=await z.generateAsync({type:'blob'});const d=new Date(),stamp=`${d.getFullYear()}${String(d.getMonth()+1).padStart(2,'0')}${String(d.getDate()).padStart(2,'0')}`;
+    const u=URL.createObjectURL(blob),a=document.createElement('a');a.href=u;a.download=`ผ้าไหม-${stamp}-${fs.length}รูป.zip`;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),8000);
+    $('#selSt').textContent=`ดาวน์โหลด ${fs.length} รูปแล้ว (ไฟล์ ZIP)`}
+  catch(_){$('#selSt').textContent='ดาวน์โหลดไม่สำเร็จ ลองใหม่อีกครั้ง'}
+  finally{btn.disabled=!sel.size}};
+
 /* มุมมอง ใหญ่ / ไอคอนเล็ก */
 let view='lg';try{view=localStorage.getItem('silkView')||'lg'}catch(e){}
 function applyView(){$('#cards').classList.toggle('sm',view==='sm');for(const b of document.querySelectorAll('.views button'))b.setAttribute('aria-pressed',b.dataset.v===view)}
